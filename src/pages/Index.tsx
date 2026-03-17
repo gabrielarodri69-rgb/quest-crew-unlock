@@ -20,6 +20,7 @@ export default function Index() {
   const { customQuests, completedCustom, addQuest, removeQuest, toggleCustom } =
     useCustomQuests();
   const { particles, emitSplash, emitBubbles } = useParticleEmitter();
+  const { playComplete, playUncheck, playVictory } = useSoundEffects();
 
   const allQuestsDone = quests.every((q) => completed.has(q.id));
   const allCustomDone =
