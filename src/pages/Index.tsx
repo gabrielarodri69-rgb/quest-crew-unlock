@@ -1,16 +1,56 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { quests } from "@/data/quests";
+import { useQuestProgress } from "@/hooks/useQuestProgress";
+import QuestCard from "@/components/QuestCard";
+import CrewGallery from "@/components/CrewGallery";
+import ProgressBar from "@/components/ProgressBar";
+import { Anchor } from "lucide-react";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+export default function Index() {
+  const { completed, toggleQuest } = useQuestProgress();
+  const allDone = quests.every((q) => completed.has(q.id));
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-md">
+        <div className="mx-auto max-w-2xl px-4 py-4 md:py-5">
+          <div className="flex items-center gap-3 mb-4">
+            <Anchor className="h-6 w-6 text-primary" />
+            <h1 className="font-display text-2xl md:text-3xl tracking-wider text-foreground">
+              Grand Line Daily Quest
+            </h1>
+          </div>
+          <ProgressBar completed={completed} />
+        </div>
+      </header>
+
+      {/* Crew Gallery */}
+      <section className="mx-auto max-w-2xl px-4 pt-6">
+        <CrewGallery completed={completed} />
+      </section>
+
+      {/* All Done Banner */}
+      {allDone && (
+        <div className="mx-auto max-w-2xl px-4 pt-6">
+          <div className="rounded-xl border-2 border-crew-usopp bg-card p-4 text-center animate-celebration">
+            <p className="font-display text-2xl tracking-wide text-foreground">
+              🎉 Quest Completa! Usopp celebra! 🎉
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Task Feed */}
+      <main className="mx-auto max-w-2xl px-4 py-6 space-y-3 pb-16">
+        {quests.map((quest) => (
+          <QuestCard
+            key={quest.id}
+            quest={quest}
+            isCompleted={completed.has(quest.id)}
+            onToggle={() => toggleQuest(quest.id)}
+          />
+        ))}
+      </main>
     </div>
   );
-};
-
-const Index = PlaceholderIndex;
-
-export default Index;
+}
