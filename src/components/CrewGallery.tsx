@@ -1,4 +1,5 @@
 import { quests, bonusCharacter } from "@/data/quests";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface CrewGalleryProps {
   completed: Set<string>;
@@ -25,12 +26,20 @@ export default function CrewGallery({ completed }: CrewGalleryProps) {
       {quests.map((q) => {
         const done = completed.has(q.id);
         return (
-          <div
+          <motion.div
             key={q.id}
-            className={`relative h-12 w-12 rounded-full transition-all duration-500 ${
-              done ? "animate-glow-pulse animate-wiggle-celebrate" : "opacity-30 grayscale"
-            }`}
-            style={done ? { "--glow-color": glowColors[q.colorVar] } as React.CSSProperties : {}}
+            className="relative h-12 w-12 rounded-full"
+            animate={{
+              opacity: done ? 1 : 0.3,
+              filter: done ? "grayscale(0)" : "grayscale(1)",
+            }}
+            whileHover={done ? { scale: 1.2, rotate: [0, -8, 8, 0] } : {}}
+            transition={{ type: "spring", damping: 12 }}
+            style={
+              done
+                ? { boxShadow: `0 0 12px 3px ${glowColors[q.colorVar]}` }
+                : {}
+            }
             title={q.character}
           >
             <img
@@ -38,22 +47,28 @@ export default function CrewGallery({ completed }: CrewGalleryProps) {
               alt={q.character}
               className="h-12 w-12 rounded-full object-cover"
             />
-          </div>
+          </motion.div>
         );
       })}
-      {allDone && (
-        <div
-          className="h-12 w-12 rounded-full animate-celebration animate-glow-pulse"
-          style={{ "--glow-color": glowColors["--usopp"] } as React.CSSProperties}
-          title="Usopp - Bônus!"
-        >
-          <img
-            src={bonusCharacter.image}
-            alt="Usopp"
-            className="h-12 w-12 rounded-full object-cover"
-          />
-        </div>
-      )}
+      <AnimatePresence>
+        {allDone && (
+          <motion.div
+            className="h-12 w-12 rounded-full overflow-hidden"
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            exit={{ scale: 0 }}
+            transition={{ type: "spring", damping: 10 }}
+            style={{ boxShadow: `0 0 12px 3px ${glowColors["--usopp"]}` }}
+            title="Usopp - Bônus!"
+          >
+            <img
+              src={bonusCharacter.image}
+              alt="Usopp"
+              className="h-12 w-12 rounded-full object-cover"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
