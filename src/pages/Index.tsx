@@ -44,6 +44,9 @@ export default function Index() {
     toggleQuest(questId);
     if (!wasCompleted) {
       emitSplash(e.clientX, e.clientY);
+      playComplete();
+    } else {
+      playUncheck();
     }
   };
 
@@ -52,6 +55,9 @@ export default function Index() {
     toggleCustom(questId);
     if (!wasCompleted) {
       emitSplash(e.clientX, e.clientY);
+      playComplete();
+    } else {
+      playUncheck();
     }
   };
 
