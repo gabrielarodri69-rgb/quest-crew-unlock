@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
-import { Anchor, Plus, LogOut, Trophy, ChevronLeft, ChevronRight, Loader2, Bell, BellOff } from "lucide-react";
+import { Anchor, Plus, LogOut, Trophy, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,9 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import OceanBackground from "@/components/OceanBackground";
-import ThemeSwitcher from "@/components/ThemeSwitcher";
-import { useTheme } from "@/hooks/useTheme";
-import { useNotifications } from "@/hooks/useNotifications";
 import { format, startOfWeek, endOfWeek, addWeeks, eachDayOfInterval, isSameDay, getWeek, getYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -47,8 +44,6 @@ interface Profile {
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { theme } = useTheme();
-  const { requestPermission, scheduleReminders, permission } = useNotifications();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -63,7 +58,6 @@ export default function Dashboard() {
   const [achievementTitle, setAchievementTitle] = useState("");
   const [achievementDialogOpen, setAchievementDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState<"tasks" | "achievements">("tasks");
-  const [notifEnabled, setNotifEnabled] = useState(permission === "granted");
 
   const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: currentWeekStart, end: weekEnd });
@@ -86,14 +80,6 @@ export default function Dashboard() {
     setLoading(false);
   }, [currentWeekStart, navigate]);
 
-  // Schedule notifications when tasks change
-  useEffect(() => {
-    if (notifEnabled) {
-      const todayTasks = tasks.filter(t => !t.is_completed && t.scheduled_time);
-      scheduleReminders(todayTasks);
-    }
-  }, [tasks, notifEnabled, scheduleReminders]);
-
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!session) navigate("/register");
@@ -101,24 +87,6 @@ export default function Dashboard() {
     fetchData();
     return () => subscription.unsubscribe();
   }, [fetchData, navigate]);
-
-  const toggleNotifications = async () => {
-    if (notifEnabled) {
-      setNotifEnabled(false);
-      toast.info("Notificações desativadas");
-    } else {
-      const result = await requestPermission();
-      if (result === "granted") {
-        setNotifEnabled(true);
-        toast.success("Notificações ativadas! 🔔");
-      } else if (result === "denied") {
-        toast.error("Permissão de notificação negada pelo navegador");
-      } else if (result === "unsupported") {
-        toast.error("Seu navegador não suporta notificações");
-      }
-    }
-  };
-
 
   const generateAITasks = async () => {
     if (!profile) return;
@@ -226,8 +194,8 @@ export default function Dashboard() {
   const weeklyAchievements = achievements.filter(a => a.achievement_type === "weekly");
 
   return (
-    <div className="min-h-screen relative" style={theme.backgroundImage ? { backgroundImage: `url(${theme.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-      {!theme.backgroundImage && <OceanBackground />}
+    <div className="min-h-screen relative">
+      <OceanBackground />
 
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
@@ -236,13 +204,9 @@ export default function Dashboard() {
             <Anchor className="h-6 w-6 text-primary" />
             <h1 className="font-display text-2xl tracking-wider text-foreground">Manual de Bordo</h1>
           </div>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={toggleNotifications} title={notifEnabled ? "Desativar notificações" : "Ativar notificações"}>
-              {notifEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-            </Button>
-            <ThemeSwitcher />
+          <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => navigate("/quests")}>
-              🏴‍☠️
+              🏴‍☠️ Quests
             </Button>
             <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
@@ -259,7 +223,7 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
         >
           <p className="text-foreground font-display text-xl tracking-wide">
-            Olá, {profile?.full_name || "Tripulante"}! {theme.icons.welcome}
+            Olá, {profile?.full_name || "Tripulante"}! 👋
           </p>
           <p className="text-muted-foreground text-sm mt-1">{profile?.objectives}</p>
         </motion.div>
@@ -273,14 +237,14 @@ export default function Dashboard() {
             size="sm"
             onClick={() => setSelectedTab("tasks")}
           >
-            {theme.icons.tasks} Tarefas Semanais
+            📋 Tarefas Semanais
           </Button>
           <Button
             variant={selectedTab === "achievements" ? "default" : "outline"}
             size="sm"
             onClick={() => setSelectedTab("achievements")}
           >
-            {theme.icons.achievements} Conquistas
+            🏆 Conquistas
           </Button>
         </div>
       </section>
@@ -304,7 +268,7 @@ export default function Dashboard() {
             {/* Action Buttons */}
             <div className="flex gap-2 mb-4">
               <Button onClick={generateAITasks} disabled={generatingTasks} size="sm" className="flex-1">
-                {generatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : theme.icons.ai}
+                {generatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "🤖"}
                 {generatingTasks ? "Gerando..." : "Gerar Tarefas com IA"}
               </Button>
               <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -357,7 +321,7 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between mb-2">
                       <p className={`font-display text-sm tracking-wide ${isToday ? "text-primary" : "text-foreground"}`}>
                         {format(day, "EEEE, dd/MM", { locale: ptBR })}
-                        {isToday && ` ${theme.icons.star}`}
+                        {isToday && " ⭐"}
                       </p>
                       <span className="text-xs text-muted-foreground">{dayTasks.length} tarefa(s)</span>
                     </div>
@@ -372,12 +336,12 @@ export default function Dashboard() {
                             onClick={() => toggleTask(task)}
                           >
                             <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${task.is_completed ? "bg-primary border-primary" : "border-muted-foreground"}`}>
-                              {task.is_completed && <span className="text-primary-foreground text-xs">{theme.icons.complete}</span>}
+                              {task.is_completed && <span className="text-primary-foreground text-xs">✓</span>}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
                                 {task.title}
-                                {task.is_ai_generated && ` ${theme.icons.ai}`}
+                                {task.is_ai_generated && " 🤖"}
                               </p>
                               {task.description && (
                                 <p className="text-xs text-muted-foreground truncate">{task.description}</p>
@@ -403,7 +367,7 @@ export default function Dashboard() {
           <>
             <div className="flex justify-between items-center mb-4">
               <p className="font-display text-lg tracking-wide text-foreground">
-                {theme.icons.achievements} Conquistas — {format(new Date(), "MMMM yyyy", { locale: ptBR })}
+                🏆 Conquistas — {format(new Date(), "MMMM yyyy", { locale: ptBR })}
               </p>
               <Dialog open={achievementDialogOpen} onOpenChange={setAchievementDialogOpen}>
                 <DialogTrigger asChild>
@@ -422,10 +386,10 @@ export default function Dashboard() {
                     </div>
                     <div className="flex gap-2">
                       <Button onClick={() => addAchievement("daily")} className="flex-1" disabled={!achievementTitle.trim()}>
-                        {theme.icons.daily} Conquista Diária
+                        📅 Conquista Diária
                       </Button>
                       <Button onClick={() => addAchievement("weekly")} className="flex-1" variant="secondary" disabled={!achievementTitle.trim()}>
-                        {theme.icons.weekly} Conquista Semanal
+                        📆 Conquista Semanal
                       </Button>
                     </div>
                   </div>
@@ -435,7 +399,7 @@ export default function Dashboard() {
 
             {/* Daily Achievements */}
             <div className="mb-6">
-              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">{theme.icons.daily} Conquistas Diárias</p>
+              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📅 Conquistas Diárias</p>
               {dailyAchievements.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista diária registrada neste mês</p>
               ) : (
@@ -456,7 +420,7 @@ export default function Dashboard() {
 
             {/* Weekly Achievements */}
             <div>
-              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">{theme.icons.weekly} Conquistas Semanais</p>
+              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📆 Conquistas Semanais</p>
               {weeklyAchievements.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista semanal registrada neste mês</p>
               ) : (

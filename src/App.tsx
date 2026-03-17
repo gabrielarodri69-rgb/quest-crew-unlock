@@ -3,7 +3,6 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/hooks/useTheme";
 import Landing from "./pages/Landing.tsx";
 import Index from "./pages/Index.tsx";
 import Register from "./pages/Register.tsx";
@@ -14,7 +13,6 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider>
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -29,7 +27,6 @@ const App = () => (
         </Routes>
       </BrowserRouter>
     </TooltipProvider>
-    </ThemeProvider>
   </QueryClientProvider>
 );
 
