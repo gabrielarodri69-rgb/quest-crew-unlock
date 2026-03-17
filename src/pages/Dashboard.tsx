@@ -456,7 +456,7 @@ export default function Dashboard() {
 
             {/* Weekly Achievements */}
             <div>
-              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📆 Conquistas Semanais</p>
+              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">{theme.icons.weekly} Conquistas Semanais</p>
               {weeklyAchievements.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista semanal registrada neste mês</p>
               ) : (
