@@ -226,8 +226,8 @@ export default function Dashboard() {
   const weeklyAchievements = achievements.filter(a => a.achievement_type === "weekly");
 
   return (
-    <div className="min-h-screen relative">
-      <OceanBackground />
+    <div className="min-h-screen relative" style={theme.backgroundImage ? { backgroundImage: `url(${theme.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
+      {!theme.backgroundImage && <OceanBackground />}
 
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
@@ -236,9 +236,13 @@ export default function Dashboard() {
             <Anchor className="h-6 w-6 text-primary" />
             <h1 className="font-display text-2xl tracking-wider text-foreground">Manual de Bordo</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" onClick={toggleNotifications} title={notifEnabled ? "Desativar notificações" : "Ativar notificações"}>
+              {notifEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+            </Button>
+            <ThemeSwitcher />
             <Button variant="ghost" size="sm" onClick={() => navigate("/quests")}>
-              🏴‍☠️ Quests
+              🏴‍☠️
             </Button>
             <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
@@ -255,7 +259,7 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
         >
           <p className="text-foreground font-display text-xl tracking-wide">
-            Olá, {profile?.full_name || "Tripulante"}! 👋
+            Olá, {profile?.full_name || "Tripulante"}! {theme.icons.welcome}
           </p>
           <p className="text-muted-foreground text-sm mt-1">{profile?.objectives}</p>
         </motion.div>
@@ -269,14 +273,14 @@ export default function Dashboard() {
             size="sm"
             onClick={() => setSelectedTab("tasks")}
           >
-            📋 Tarefas Semanais
+            {theme.icons.tasks} Tarefas Semanais
           </Button>
           <Button
             variant={selectedTab === "achievements" ? "default" : "outline"}
             size="sm"
             onClick={() => setSelectedTab("achievements")}
           >
-            🏆 Conquistas
+            {theme.icons.achievements} Conquistas
           </Button>
         </div>
       </section>
