@@ -422,10 +422,10 @@ export default function Dashboard() {
                     </div>
                     <div className="flex gap-2">
                       <Button onClick={() => addAchievement("daily")} className="flex-1" disabled={!achievementTitle.trim()}>
-                        📅 Conquista Diária
+                        {theme.icons.daily} Conquista Diária
                       </Button>
                       <Button onClick={() => addAchievement("weekly")} className="flex-1" variant="secondary" disabled={!achievementTitle.trim()}>
-                        📆 Conquista Semanal
+                        {theme.icons.weekly} Conquista Semanal
                       </Button>
                     </div>
                   </div>
