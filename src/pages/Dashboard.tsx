@@ -304,7 +304,7 @@ export default function Dashboard() {
             {/* Action Buttons */}
             <div className="flex gap-2 mb-4">
               <Button onClick={generateAITasks} disabled={generatingTasks} size="sm" className="flex-1">
-                {generatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "🤖"}
+                {generatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : theme.icons.ai}
                 {generatingTasks ? "Gerando..." : "Gerar Tarefas com IA"}
               </Button>
               <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
