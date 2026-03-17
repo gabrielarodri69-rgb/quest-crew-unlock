@@ -28,7 +28,7 @@ export default function CrewGallery({ completed }: CrewGalleryProps) {
           <div
             key={q.id}
             className={`relative h-12 w-12 rounded-full transition-all duration-500 ${
-              done ? "animate-glow-pulse" : "opacity-30 grayscale"
+              done ? "animate-glow-pulse animate-wiggle-celebrate" : "opacity-30 grayscale"
             }`}
             style={done ? { "--glow-color": glowColors[q.colorVar] } as React.CSSProperties : {}}
             title={q.character}

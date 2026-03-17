@@ -1,16 +1,37 @@
+import { useRef, useEffect } from "react";
 import { quests } from "@/data/quests";
 import { useQuestProgress } from "@/hooks/useQuestProgress";
 import QuestCard from "@/components/QuestCard";
 import CrewGallery from "@/components/CrewGallery";
 import ProgressBar from "@/components/ProgressBar";
+import ParticleEffects, { useParticleEmitter } from "@/components/ParticleEffects";
 import { Anchor } from "lucide-react";
 
 export default function Index() {
   const { completed, toggleQuest } = useQuestProgress();
+  const { particles, emitSplash, emitBubbles } = useParticleEmitter();
   const allDone = quests.every((q) => completed.has(q.id));
+  const prevAllDone = useRef(false);
+
+  useEffect(() => {
+    if (allDone && !prevAllDone.current) {
+      emitBubbles();
+    }
+    prevAllDone.current = allDone;
+  }, [allDone, emitBubbles]);
+
+  const handleToggle = (questId: string, e: React.MouseEvent) => {
+    const wasCompleted = completed.has(questId);
+    toggleQuest(questId);
+    if (!wasCompleted) {
+      emitSplash(e.clientX, e.clientY);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
+      <ParticleEffects particles={particles} />
+
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur-md">
         <div className="mx-auto max-w-2xl px-4 py-4 md:py-5">
@@ -47,7 +68,7 @@ export default function Index() {
             key={quest.id}
             quest={quest}
             isCompleted={completed.has(quest.id)}
-            onToggle={() => toggleQuest(quest.id)}
+            onToggle={(e) => handleToggle(quest.id, e)}
           />
         ))}
       </main>

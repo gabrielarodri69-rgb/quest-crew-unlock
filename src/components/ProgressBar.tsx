@@ -1,4 +1,5 @@
 import { quests } from "@/data/quests";
+import { Shell } from "lucide-react";
 
 interface ProgressBarProps {
   completed: Set<string>;
@@ -12,9 +13,12 @@ export default function ProgressBar({ completed }: ProgressBarProps) {
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-2">
-        <span className="font-display text-lg tracking-wide text-foreground">
-          Progresso da Tripulação
-        </span>
+        <div className="flex items-center gap-2">
+          <Shell className="h-5 w-5 text-primary" />
+          <span className="font-display text-lg tracking-wide text-foreground">
+            Progresso da Tripulação
+          </span>
+        </div>
         <span className="text-sm font-body font-semibold text-muted-foreground">
           {done}/{total}
         </span>
