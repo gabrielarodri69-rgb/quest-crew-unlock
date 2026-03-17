@@ -8,7 +8,7 @@ interface TaskReminder {
 }
 
 export function useNotifications() {
-  const timersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const requestPermission = useCallback(async () => {
     if (!("Notification" in window)) {

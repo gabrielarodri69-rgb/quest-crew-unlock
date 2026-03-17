@@ -100,7 +100,7 @@ export default function ThemeSwitcher() {
                 themeId === "custom" ? "border-primary bg-primary/10" : "border-border hover:bg-accent"
               }`}
             >
-              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-pink-400 to-purple-600 border border-border" />
+              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-primary to-accent border border-border" />
               <span className="flex-1 text-sm font-medium text-foreground">🎨 Personalizado</span>
               {themeId === "custom" && <Check className="h-4 w-4 text-primary" />}
             </button>
