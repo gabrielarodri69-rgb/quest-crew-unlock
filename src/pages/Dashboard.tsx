@@ -372,7 +372,7 @@ export default function Dashboard() {
                             onClick={() => toggleTask(task)}
                           >
                             <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${task.is_completed ? "bg-primary border-primary" : "border-muted-foreground"}`}>
-                              {task.is_completed && <span className="text-primary-foreground text-xs">✓</span>}
+                              {task.is_completed && <span className="text-primary-foreground text-xs">{theme.icons.complete}</span>}
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
