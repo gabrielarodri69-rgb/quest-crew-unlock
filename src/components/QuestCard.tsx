@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 interface QuestCardProps {
   quest: Quest;
   isCompleted: boolean;
-  onToggle: () => void;
+  onToggle: (e: React.MouseEvent) => void;
 }
 
 const glowColors: Record<string, string> = {
@@ -43,13 +43,25 @@ const bgColors: Record<string, string> = {
   "--brook": "bg-crew-brook",
 };
 
+const warmBgTints: Record<string, string> = {
+  "--jinbe": "from-crew-jinbe/10 to-transparent",
+  "--robin": "from-crew-robin/10 to-transparent",
+  "--sanji": "from-crew-sanji/10 to-transparent",
+  "--nami": "from-crew-nami/10 to-transparent",
+  "--luffy": "from-crew-luffy/10 to-transparent",
+  "--zoro": "from-crew-zoro/10 to-transparent",
+  "--chopper": "from-crew-chopper/10 to-transparent",
+  "--franky": "from-crew-franky/10 to-transparent",
+  "--brook": "from-crew-brook/5 to-transparent",
+};
+
 export default function QuestCard({ quest, isCompleted, onToggle }: QuestCardProps) {
   return (
     <div
-      className={`group relative flex items-center gap-4 rounded-xl border bg-card p-4 md:p-5 transition-all duration-300 cursor-pointer ${
+      className={`group relative flex items-center gap-4 rounded-xl border-2 bg-gradient-to-r p-4 md:p-5 transition-all duration-300 cursor-pointer hover:shadow-lg ${warmBgTints[quest.colorVar]} ${
         isCompleted
-          ? `${borderColors[quest.colorVar]} border-2`
-          : "border-border hover:border-muted-foreground/30"
+          ? `${borderColors[quest.colorVar]} shadow-md`
+          : "border-border/60 hover:border-muted-foreground/30"
       }`}
       onClick={onToggle}
     >
