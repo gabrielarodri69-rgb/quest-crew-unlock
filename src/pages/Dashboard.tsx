@@ -357,7 +357,7 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between mb-2">
                       <p className={`font-display text-sm tracking-wide ${isToday ? "text-primary" : "text-foreground"}`}>
                         {format(day, "EEEE, dd/MM", { locale: ptBR })}
-                        {isToday && " ⭐"}
+                        {isToday && ` ${theme.icons.star}`}
                       </p>
                       <span className="text-xs text-muted-foreground">{dayTasks.length} tarefa(s)</span>
                     </div>
