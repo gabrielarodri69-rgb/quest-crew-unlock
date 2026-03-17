@@ -403,7 +403,7 @@ export default function Dashboard() {
           <>
             <div className="flex justify-between items-center mb-4">
               <p className="font-display text-lg tracking-wide text-foreground">
-                🏆 Conquistas — {format(new Date(), "MMMM yyyy", { locale: ptBR })}
+                {theme.icons.achievements} Conquistas — {format(new Date(), "MMMM yyyy", { locale: ptBR })}
               </p>
               <Dialog open={achievementDialogOpen} onOpenChange={setAchievementDialogOpen}>
                 <DialogTrigger asChild>
