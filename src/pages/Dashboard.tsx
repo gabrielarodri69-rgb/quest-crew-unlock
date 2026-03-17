@@ -86,6 +86,14 @@ export default function Dashboard() {
     setLoading(false);
   }, [currentWeekStart, navigate]);
 
+  // Schedule notifications when tasks change
+  useEffect(() => {
+    if (notifEnabled) {
+      const todayTasks = tasks.filter(t => !t.is_completed && t.scheduled_time);
+      scheduleReminders(todayTasks);
+    }
+  }, [tasks, notifEnabled, scheduleReminders]);
+
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!session) navigate("/register");
@@ -93,6 +101,24 @@ export default function Dashboard() {
     fetchData();
     return () => subscription.unsubscribe();
   }, [fetchData, navigate]);
+
+  const toggleNotifications = async () => {
+    if (notifEnabled) {
+      setNotifEnabled(false);
+      toast.info("Notificações desativadas");
+    } else {
+      const result = await requestPermission();
+      if (result === "granted") {
+        setNotifEnabled(true);
+        toast.success("Notificações ativadas! 🔔");
+      } else if (result === "denied") {
+        toast.error("Permissão de notificação negada pelo navegador");
+      } else if (result === "unsupported") {
+        toast.error("Seu navegador não suporta notificações");
+      }
+    }
+  };
+
 
   const generateAITasks = async () => {
     if (!profile) return;
