@@ -33,6 +33,7 @@ export default function Index() {
   useEffect(() => {
     if (allDone && !prevAllDone.current) {
       emitBubbles();
+      playVictory();
       setShowCloud(true);
     }
     prevAllDone.current = allDone;
