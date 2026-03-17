@@ -13,12 +13,14 @@ import AddQuestDialog from "@/components/AddQuestDialog";
 import CompletionCloud from "@/components/CompletionCloud";
 import { Anchor } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 export default function Index() {
   const { completed, toggleQuest } = useQuestProgress();
   const { customQuests, completedCustom, addQuest, removeQuest, toggleCustom } =
     useCustomQuests();
   const { particles, emitSplash, emitBubbles } = useParticleEmitter();
+  const { playComplete, playUncheck, playVictory } = useSoundEffects();
 
   const allQuestsDone = quests.every((q) => completed.has(q.id));
   const allCustomDone =
@@ -31,6 +33,7 @@ export default function Index() {
   useEffect(() => {
     if (allDone && !prevAllDone.current) {
       emitBubbles();
+      playVictory();
       setShowCloud(true);
     }
     prevAllDone.current = allDone;
@@ -41,6 +44,9 @@ export default function Index() {
     toggleQuest(questId);
     if (!wasCompleted) {
       emitSplash(e.clientX, e.clientY);
+      playComplete();
+    } else {
+      playUncheck();
     }
   };
 
@@ -49,6 +55,9 @@ export default function Index() {
     toggleCustom(questId);
     if (!wasCompleted) {
       emitSplash(e.clientX, e.clientY);
+      playComplete();
+    } else {
+      playUncheck();
     }
   };
 
