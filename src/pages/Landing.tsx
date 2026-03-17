@@ -27,7 +27,7 @@ export default function Landing() {
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.3, type: "spring", damping: 10 }}
         >
-          Grand Line Daily Quest
+          Manual de Bordo
         </motion.h1>
 
         <motion.p
@@ -44,7 +44,7 @@ export default function Landing() {
         </motion.p>
 
         <motion.button
-          onClick={() => navigate("/quests")}
+          onClick={() => navigate("/register")}
           className="mt-4 flex items-center gap-3 rounded-full bg-primary px-8 py-4 font-display text-xl tracking-wide text-primary-foreground shadow-lg shadow-primary/40 hover:shadow-xl hover:shadow-primary/50 transition-shadow"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
