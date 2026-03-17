@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        display: ['Bangers', 'cursive'],
+        body: ['Outfit', 'sans-serif'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -46,6 +50,18 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        crew: {
+          jinbe: "hsl(var(--jinbe))",
+          robin: "hsl(var(--robin))",
+          sanji: "hsl(var(--sanji))",
+          nami: "hsl(var(--nami))",
+          luffy: "hsl(var(--luffy))",
+          zoro: "hsl(var(--zoro))",
+          chopper: "hsl(var(--chopper))",
+          franky: "hsl(var(--franky))",
+          brook: "hsl(var(--brook))",
+          usopp: "hsl(var(--usopp))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
