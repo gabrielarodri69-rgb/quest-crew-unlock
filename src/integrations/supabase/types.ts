@@ -14,7 +14,120 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      achievements: {
+        Row: {
+          achievement_date: string
+          achievement_type: string
+          created_at: string
+          description: string | null
+          id: string
+          month: number
+          title: string
+          user_id: string
+          week_number: number
+          year: number
+        }
+        Insert: {
+          achievement_date: string
+          achievement_type: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          month: number
+          title: string
+          user_id: string
+          week_number: number
+          year: number
+        }
+        Update: {
+          achievement_date?: string
+          achievement_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          month?: number
+          title?: string
+          user_id?: string
+          week_number?: number
+          year?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          objectives: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name: string
+          id?: string
+          objectives: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          objectives?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_ai_generated: boolean
+          is_completed: boolean
+          scheduled_date: string
+          scheduled_time: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          week_number: number
+          year: number
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_ai_generated?: boolean
+          is_completed?: boolean
+          scheduled_date: string
+          scheduled_time?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          week_number: number
+          year: number
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_ai_generated?: boolean
+          is_completed?: boolean
+          scheduled_date?: string
+          scheduled_time?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          week_number?: number
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
