@@ -435,7 +435,7 @@ export default function Dashboard() {
 
             {/* Daily Achievements */}
             <div className="mb-6">
-              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📅 Conquistas Diárias</p>
+              <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">{theme.icons.daily} Conquistas Diárias</p>
               {dailyAchievements.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista diária registrada neste mês</p>
               ) : (
