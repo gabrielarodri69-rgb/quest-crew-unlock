@@ -47,6 +47,8 @@ interface Profile {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
+  const { requestPermission, scheduleReminders, permission } = useNotifications();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -61,6 +63,7 @@ export default function Dashboard() {
   const [achievementTitle, setAchievementTitle] = useState("");
   const [achievementDialogOpen, setAchievementDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState<"tasks" | "achievements">("tasks");
+  const [notifEnabled, setNotifEnabled] = useState(permission === "granted");
 
   const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: currentWeekStart, end: weekEnd });
