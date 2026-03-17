@@ -13,6 +13,7 @@ import AddQuestDialog from "@/components/AddQuestDialog";
 import CompletionCloud from "@/components/CompletionCloud";
 import { Anchor } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 export default function Index() {
   const { completed, toggleQuest } = useQuestProgress();
