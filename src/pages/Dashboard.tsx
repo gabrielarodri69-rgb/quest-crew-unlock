@@ -377,7 +377,7 @@ export default function Dashboard() {
                             <div className="flex-1 min-w-0">
                               <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
                                 {task.title}
-                                {task.is_ai_generated && " 🤖"}
+                                {task.is_ai_generated && ` ${theme.icons.ai}`}
                               </p>
                               {task.description && (
                                 <p className="text-xs text-muted-foreground truncate">{task.description}</p>
