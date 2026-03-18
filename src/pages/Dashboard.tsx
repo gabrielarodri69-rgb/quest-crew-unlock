@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,6 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import OceanBackground from "@/components/OceanBackground";
+import GoldCoins from "@/components/GoldCoins";
+import SeaDecorations from "@/components/SeaDecorations";
+import CompletionTags from "@/components/CompletionTags";
 import { format, startOfWeek, endOfWeek, addWeeks, eachDayOfInterval, isSameDay, getWeek, getYear } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -58,6 +61,10 @@ export default function Dashboard() {
   const [achievementTitle, setAchievementTitle] = useState("");
   const [achievementDialogOpen, setAchievementDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState<"tasks" | "achievements">("tasks");
+  
+  // Completion tags state
+  const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
+  const tagCounter = useRef(0);
 
   const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: currentWeekStart, end: weekEnd });
@@ -147,13 +154,23 @@ export default function Dashboard() {
     fetchData();
   };
 
-  const toggleTask = async (task: Task) => {
+  const toggleTask = async (task: Task, e: React.MouseEvent) => {
     const completed = !task.is_completed;
     const { error } = await supabase.from("tasks").update({
       is_completed: completed,
       completed_at: completed ? new Date().toISOString() : null,
     }).eq("id", task.id);
     if (error) { toast.error(error.message); return; }
+
+    // Show completion tags
+    if (completed) {
+      tagCounter.current += 1;
+      setTagInfo({ show: false, x: 0, y: 0 }); // reset
+      setTimeout(() => {
+        setTagInfo({ show: true, x: e.clientX, y: e.clientY });
+      }, 10);
+    }
+
     fetchData();
   };
 
@@ -196,6 +213,8 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen relative">
       <OceanBackground />
+      <GoldCoins />
+      <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
 
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
@@ -308,16 +327,20 @@ export default function Dashboard() {
 
             {/* Tasks by Day */}
             <div className="space-y-4">
-              {weekDays.map((day) => {
+              {weekDays.map((day, dayIndex) => {
                 const dayTasks = tasks.filter((t) => isSameDay(new Date(t.scheduled_date + "T00:00:00"), day));
                 const isToday = isSameDay(day, new Date());
                 return (
                   <motion.div
                     key={day.toISOString()}
-                    className={`bg-card/80 backdrop-blur-sm rounded-xl border p-4 ${isToday ? "border-primary/50 shadow-md shadow-primary/10" : "border-border"}`}
-                    initial={{ opacity: 0, y: 10 }}
+                    className={`relative bg-card/80 backdrop-blur-sm rounded-xl border p-4 transition-all duration-300 hover:scale-[1.02] hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/15 ${isToday ? "border-primary/50 shadow-md shadow-primary/10" : "border-border"}`}
+                    initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: dayIndex * 0.08, duration: 0.5, ease: "easeOut" }}
                   >
+                    {/* Sea decorations */}
+                    <SeaDecorations />
+
                     <div className="flex items-center justify-between mb-2">
                       <p className={`font-display text-sm tracking-wide ${isToday ? "text-primary" : "text-foreground"}`}>
                         {format(day, "EEEE, dd/MM", { locale: ptBR })}
@@ -329,15 +352,31 @@ export default function Dashboard() {
                       <p className="text-xs text-muted-foreground italic">Nenhuma tarefa para este dia</p>
                     ) : (
                       <div className="space-y-2">
-                        {dayTasks.map((task) => (
-                          <div
+                        {dayTasks.map((task, taskIndex) => (
+                          <motion.div
                             key={task.id}
-                            className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all ${task.is_completed ? "bg-primary/10 opacity-70" : "hover:bg-accent"}`}
-                            onClick={() => toggleTask(task)}
+                            className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10 ${task.is_completed ? "bg-primary/10 opacity-70" : "hover:bg-accent"}`}
+                            onClick={(e) => toggleTask(task, e)}
+                            initial={{ opacity: 0, y: 15 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: dayIndex * 0.08 + taskIndex * 0.04, duration: 0.4 }}
                           >
-                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${task.is_completed ? "bg-primary border-primary" : "border-muted-foreground"}`}>
-                              {task.is_completed && <span className="text-primary-foreground text-xs">✓</span>}
-                            </div>
+                            <motion.div
+                              className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${task.is_completed ? "bg-primary border-primary" : "border-muted-foreground"}`}
+                              animate={task.is_completed ? { scale: [1, 1.3, 1] } : {}}
+                              transition={{ duration: 0.3 }}
+                            >
+                              {task.is_completed && (
+                                <motion.span
+                                  className="text-primary-foreground text-xs"
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                  transition={{ type: "spring", damping: 10 }}
+                                >
+                                  ✓
+                                </motion.span>
+                              )}
+                            </motion.div>
                             <div className="flex-1 min-w-0">
                               <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
                                 {task.title}
@@ -352,7 +391,7 @@ export default function Dashboard() {
                                 {task.scheduled_time.slice(0, 5)}
                               </span>
                             )}
-                          </div>
+                          </motion.div>
                         ))}
                       </div>
                     )}
@@ -404,9 +443,9 @@ export default function Dashboard() {
                 <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista diária registrada neste mês</p>
               ) : (
                 <div className="space-y-2">
-                  {dailyAchievements.map((a) => (
-                    <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3"
-                      initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}>
+                  {dailyAchievements.map((a, i) => (
+                    <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3 transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10"
+                      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
                       <Trophy className="h-4 w-4 text-primary flex-shrink-0" />
                       <div className="flex-1">
                         <p className="text-sm text-foreground font-medium">{a.title}</p>
@@ -425,9 +464,9 @@ export default function Dashboard() {
                 <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista semanal registrada neste mês</p>
               ) : (
                 <div className="space-y-2">
-                  {weeklyAchievements.map((a) => (
-                    <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3"
-                      initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}>
+                  {weeklyAchievements.map((a, i) => (
+                    <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3 transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10"
+                      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
                       <Trophy className="h-4 w-4 text-primary flex-shrink-0" />
                       <div className="flex-1">
                         <p className="text-sm text-foreground font-medium">{a.title}</p>
