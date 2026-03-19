@@ -135,13 +135,13 @@ export default function MissionsDrawer() {
           {/* Header with avatars */}
           <div className="relative px-6 pt-6 pb-4">
             {/* Luffy avatar - top left */}
-            <Avatar className="absolute top-4 left-4 h-10 w-10 ring-2" style={{ ringColor: cyan }}>
+            <Avatar className="absolute top-4 left-4 h-10 w-10 ring-2" style={{ ["--tw-ring-color" as string]: cyan }}>
               <AvatarImage src={luffy} alt="Luffy" />
               <AvatarFallback>L</AvatarFallback>
             </Avatar>
 
             {/* Zoro avatar - top right */}
-            <Avatar className="absolute top-4 right-12 h-10 w-10 ring-2" style={{ ringColor: cyan }}>
+            <Avatar className="absolute top-4 right-12 h-10 w-10 ring-2" style={{ ["--tw-ring-color" as string]: cyan }}>
               <AvatarImage src={zoro} alt="Zoro" />
               <AvatarFallback>Z</AvatarFallback>
             </Avatar>
