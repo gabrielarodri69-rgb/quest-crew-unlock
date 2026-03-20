@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { Anchor, Plus, LogOut, Trophy, ChevronLeft, ChevronRight, Loader2, Edit3, Check, X } from "lucide-react";
+import ConfettiEffect from "@/components/ConfettiEffect";
+import StrawHatName from "@/components/StrawHatName";
+import ZoroSword from "@/components/ZoroSword";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -82,6 +85,7 @@ export default function Dashboard() {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
   const [editTaskDesc, setEditTaskDesc] = useState("");
+  const [showConfetti, setShowConfetti] = useState(false);
 
   // Completion tags state
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
@@ -246,7 +250,7 @@ export default function Dashboard() {
   const getTaskStatusIcon = (task: Task) => {
     if (task.is_completed) return "✅";
     const taskDate = startOfDay(new Date(task.scheduled_date + "T00:00:00"));
-    if (isBefore(taskDate, today)) return "❌";
+    if (isBefore(taskDate, today)) return <ZoroSword className="w-4 h-8" />;
     return "⏳";
   };
 
@@ -267,6 +271,7 @@ export default function Dashboard() {
       <OceanBackground />
       <GoldCoins />
       <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
+      <ConfettiEffect active={showConfetti} />
 
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
@@ -304,7 +309,7 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
         >
           <p className="text-foreground font-display text-xl tracking-wide">
-            {profile?.full_name || "Tripulante"}
+            <StrawHatName name={profile?.full_name || "Tripulante"} />
           </p>
           <p className="text-muted-foreground text-sm mt-1">
             Bem-vindo tripulante! Não tire os olhos do horizonte.. 🏴‍☠️

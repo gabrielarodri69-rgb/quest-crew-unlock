@@ -1,7 +1,24 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 
-const TAGS = ["Concluído!", "Check!", "Boa!", "Feito!", "Top!", "Mandou bem!", "Arrasou!"];
+const TAGS = [
+  "Concluído!",
+  "Check!",
+  "Boa!",
+  "Feito!",
+  "Top!",
+  "Mandou bem!",
+  "Arrasou!",
+  // One Piece victory phrases
+  "Kaizoku Ou ni ore wa naru! 👒",
+  "Gomu Gomu no Victory! 🥊",
+  "Nada aconteceu. ⚔️",
+  "Yohohoho! 💀🎵",
+  "SUUUPER! 🤖",
+  "Isso é tão kawaii! 🩺",
+  "Tudo pelo Nakama! 🏴‍☠️",
+  "Vamos zarpar! ⛵",
+];
 
 interface CompletionTagsProps {
   show: boolean;

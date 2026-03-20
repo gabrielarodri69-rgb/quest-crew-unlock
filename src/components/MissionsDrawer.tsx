@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Plus, Trash2, Edit3, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ConfettiEffect from "@/components/ConfettiEffect";
 import { quests } from "@/data/quests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import CompletionTags from "@/components/CompletionTags";
@@ -55,11 +56,23 @@ export default function MissionsDrawer() {
   const [newDesc, setNewDesc] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
+  const [showConfetti, setShowConfetti] = useState(false);
   const tagCounter = useRef(0);
   const { playComplete, playUncheck } = useSoundEffects();
 
   const cyan = "#00FFFF";
   const doneCount = missions.filter((m) => m.done).length;
+  const allDone = missions.length > 0 && doneCount === missions.length;
+
+  // Trigger confetti when all quests are done
+  const prevAllDone = useRef(false);
+  useEffect(() => {
+    if (allDone && !prevAllDone.current) {
+      setShowConfetti(false);
+      setTimeout(() => setShowConfetti(true), 50);
+    }
+    prevAllDone.current = allDone;
+  }, [allDone]);
   const progressPct = missions.length > 0 ? Math.round((doneCount / missions.length) * 100) : 0;
 
   const toggleDone = useCallback(
@@ -114,6 +127,7 @@ export default function MissionsDrawer() {
   return (
     <>
       <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
+      <ConfettiEffect active={showConfetti} />
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="ghost" size="sm" className="font-display tracking-wide" style={{ color: cyan }}>
