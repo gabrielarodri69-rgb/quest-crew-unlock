@@ -20,7 +20,7 @@ export default function GoldCoins() {
       const newCoin: Coin = {
         id: coinId++,
         x: 10 + Math.random() * 80,
-        size: 14 + Math.random() * 12,
+        size: 18 + Math.random() * 14,
         duration: 5 + Math.random() * 6,
         delay: 0,
         rotation: Math.random() * 360,
@@ -63,11 +63,18 @@ export default function GoldCoins() {
             setCoins((prev) => prev.filter((p) => p.id !== c.id))
           }
         >
-          {/* Gold coin SVG */}
-          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="16" cy="16" r="14" fill="hsl(48, 96%, 53%)" stroke="hsl(35, 80%, 40%)" strokeWidth="2" />
-            <circle cx="16" cy="16" r="10" fill="hsl(48, 96%, 60%)" />
-            <text x="16" y="21" textAnchor="middle" fill="hsl(35, 80%, 30%)" fontSize="12" fontWeight="bold">$</text>
+          {/* One Piece Berry coin */}
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="18" fill="hsl(48, 96%, 53%)" stroke="hsl(35, 80%, 35%)" strokeWidth="2.5" />
+            <circle cx="20" cy="20" r="14" fill="hsl(48, 96%, 60%)" />
+            <circle cx="20" cy="20" r="12" fill="none" stroke="hsl(35, 80%, 40%)" strokeWidth="0.8" />
+            {/* Berry symbol ₿ - stylized B with lines */}
+            <text x="20" y="17" textAnchor="middle" fill="hsl(35, 80%, 28%)" fontSize="13" fontWeight="bold" fontFamily="serif">B</text>
+            {/* Horizontal strike-through lines (berry symbol style) */}
+            <line x1="14" y1="14" x2="26" y2="14" stroke="hsl(35, 80%, 28%)" strokeWidth="1.2" />
+            <line x1="14" y1="24" x2="26" y2="24" stroke="hsl(35, 80%, 28%)" strokeWidth="1.2" />
+            {/* Shine effect */}
+            <ellipse cx="14" cy="14" rx="3" ry="5" fill="white" opacity="0.25" transform="rotate(-30 14 14)" />
           </svg>
         </motion.div>
       ))}
