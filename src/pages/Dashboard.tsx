@@ -271,6 +271,7 @@ export default function Dashboard() {
       <OceanBackground />
       <GoldCoins />
       <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
+      <ConfettiEffect active={showConfetti} />
 
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
