@@ -309,7 +309,7 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
         >
           <p className="text-foreground font-display text-xl tracking-wide">
-            {profile?.full_name || "Tripulante"}
+            <StrawHatName name={profile?.full_name || "Tripulante"} />
           </p>
           <p className="text-muted-foreground text-sm mt-1">
             Bem-vindo tripulante! Não tire os olhos do horizonte.. 🏴‍☠️
