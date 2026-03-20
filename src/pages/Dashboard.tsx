@@ -250,7 +250,7 @@ export default function Dashboard() {
   const getTaskStatusIcon = (task: Task) => {
     if (task.is_completed) return "✅";
     const taskDate = startOfDay(new Date(task.scheduled_date + "T00:00:00"));
-    if (isBefore(taskDate, today)) return "❌";
+    if (isBefore(taskDate, today)) return <ZoroSword className="w-4 h-8" />;
     return "⏳";
   };
 
