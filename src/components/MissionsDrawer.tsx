@@ -56,11 +56,23 @@ export default function MissionsDrawer() {
   const [newDesc, setNewDesc] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
+  const [showConfetti, setShowConfetti] = useState(false);
   const tagCounter = useRef(0);
   const { playComplete, playUncheck } = useSoundEffects();
 
   const cyan = "#00FFFF";
   const doneCount = missions.filter((m) => m.done).length;
+  const allDone = missions.length > 0 && doneCount === missions.length;
+
+  // Trigger confetti when all quests are done
+  const prevAllDone = useRef(false);
+  useEffect(() => {
+    if (allDone && !prevAllDone.current) {
+      setShowConfetti(false);
+      setTimeout(() => setShowConfetti(true), 50);
+    }
+    prevAllDone.current = allDone;
+  }, [allDone]);
   const progressPct = missions.length > 0 ? Math.round((doneCount / missions.length) * 100) : 0;
 
   const toggleDone = useCallback(
