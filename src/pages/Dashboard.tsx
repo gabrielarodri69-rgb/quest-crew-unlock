@@ -85,6 +85,7 @@ export default function Dashboard() {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
   const [editTaskDesc, setEditTaskDesc] = useState("");
+  const [showConfetti, setShowConfetti] = useState(false);
 
   // Completion tags state
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
