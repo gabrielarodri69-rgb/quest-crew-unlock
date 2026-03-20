@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Plus, Trash2, Edit3, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ConfettiEffect from "@/components/ConfettiEffect";
 import { quests } from "@/data/quests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import CompletionTags from "@/components/CompletionTags";
