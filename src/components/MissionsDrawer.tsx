@@ -127,6 +127,7 @@ export default function MissionsDrawer() {
   return (
     <>
       <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
+      <ConfettiEffect active={showConfetti} />
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="ghost" size="sm" className="font-display tracking-wide" style={{ color: cyan }}>

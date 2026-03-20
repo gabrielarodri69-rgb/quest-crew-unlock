@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Anchor, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +17,7 @@ export default function Register() {
   const [fullName, setFullName] = useState("");
   const [objectives, setObjectives] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isLogin, setIsLogin] = useState(false);
+  const [isLogin, setIsLogin] = useState(true); // Default to login
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,6 +75,7 @@ export default function Register() {
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Email & Password always first */}
           <div>
             <Label htmlFor="email">E-mail</Label>
             <Input
@@ -100,32 +101,41 @@ export default function Register() {
             />
           </div>
 
-          {!isLogin && (
-            <>
-              <div>
-                <Label htmlFor="fullName">Nome Completo</Label>
-                <Input
-                  id="fullName"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Seu nome completo"
-                />
-              </div>
+          {/* Signup fields appear below with animation */}
+          <AnimatePresence>
+            {!isLogin && (
+              <motion.div
+                className="space-y-4"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <div>
+                  <Label htmlFor="fullName">Nome Completo</Label>
+                  <Input
+                    id="fullName"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Seu nome completo"
+                  />
+                </div>
 
-              <div>
-                <Label htmlFor="objectives">Seus Objetivos</Label>
-                <Textarea
-                  id="objectives"
-                  required
-                  value={objectives}
-                  onChange={(e) => setObjectives(e.target.value)}
-                  placeholder="Descreva seus objetivos para que possamos criar uma lista de tarefas personalizada..."
-                  className="min-h-[100px]"
-                />
-              </div>
-            </>
-          )}
+                <div>
+                  <Label htmlFor="objectives">Seus Objetivos</Label>
+                  <Textarea
+                    id="objectives"
+                    required
+                    value={objectives}
+                    onChange={(e) => setObjectives(e.target.value)}
+                    placeholder="Descreva seus objetivos para que possamos criar uma lista de tarefas personalizada..."
+                    className="min-h-[100px]"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <Button type="submit" className="w-full" disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -133,6 +143,7 @@ export default function Register() {
           </Button>
         </form>
 
+        {/* Toggle link */}
         <button
           type="button"
           onClick={() => setIsLogin(!isLogin)}
