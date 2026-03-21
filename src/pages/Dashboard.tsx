@@ -2,10 +2,12 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
-import { Anchor, Plus, LogOut, Trophy, ChevronLeft, ChevronRight, Loader2, Edit3, Check, X } from "lucide-react";
+import { Anchor, Plus, LogOut, Trophy, ChevronLeft, ChevronRight, Loader2, Edit3, Check, X, Bell } from "lucide-react";
 import ConfettiEffect from "@/components/ConfettiEffect";
 import StrawHatName from "@/components/StrawHatName";
 import ZoroSword from "@/components/ZoroSword";
+import WantedPosterTrophy from "@/components/WantedPosterTrophy";
+import ProfileTab from "@/components/ProfileTab";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,8 +20,44 @@ import SeaDecorations from "@/components/SeaDecorations";
 import CompletionTags from "@/components/CompletionTags";
 import MissionsDrawer from "@/components/MissionsDrawer";
 import TaskCalendarTab from "@/components/TaskCalendarTab";
+import { useNotifications } from "@/hooks/useNotifications";
 import { format, startOfWeek, endOfWeek, addWeeks, eachDayOfInterval, isSameDay, getWeek, getYear, isBefore, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+// One Piece character images for AI tasks
+import luffy from "@/assets/luffy.png";
+import zoro from "@/assets/zoro.png";
+import nami from "@/assets/nami.png";
+import sanji from "@/assets/sanji.png";
+import robin from "@/assets/robin.png";
+import chopper from "@/assets/chopper.png";
+import franky from "@/assets/franky.png";
+import brook from "@/assets/brook.png";
+import jinbe from "@/assets/jinbe.png";
+import usopp from "@/assets/usopp.png";
+
+const CHARACTER_POOL = [
+  { name: "Luffy", src: luffy, emoji: "🥩" },
+  { name: "Zoro", src: zoro, emoji: "⚔️" },
+  { name: "Nami", src: nami, emoji: "🧭" },
+  { name: "Sanji", src: sanji, emoji: "🍳" },
+  { name: "Robin", src: robin, emoji: "📚" },
+  { name: "Chopper", src: chopper, emoji: "💊" },
+  { name: "Franky", src: franky, emoji: "🔧" },
+  { name: "Brook", src: brook, emoji: "🎵" },
+  { name: "Jinbe", src: jinbe, emoji: "🌊" },
+  { name: "Usopp", src: usopp, emoji: "🎯" },
+];
+
+function getCharacterForTask(taskId: string) {
+  // Deterministic character based on task ID
+  let hash = 0;
+  for (let i = 0; i < taskId.length; i++) {
+    hash = ((hash << 5) - hash) + taskId.charCodeAt(i);
+    hash |= 0;
+  }
+  return CHARACTER_POOL[Math.abs(hash) % CHARACTER_POOL.length];
+}
 
 interface Task {
   id: string;
@@ -48,9 +86,10 @@ interface Achievement {
 interface Profile {
   full_name: string;
   objectives: string;
+  avatar_url?: string | null;
+  avatar_type?: string | null;
 }
 
-// Wave transition wrapper
 const WaveTransition = ({ children, tabKey }: { children: React.ReactNode; tabKey: string }) => (
   <motion.div
     key={tabKey}
@@ -79,17 +118,16 @@ export default function Dashboard() {
   const [newTime, setNewTime] = useState("09:00");
   const [achievementTitle, setAchievementTitle] = useState("");
   const [achievementDialogOpen, setAchievementDialogOpen] = useState(false);
-  const [selectedTab, setSelectedTab] = useState<"tasks" | "calendar" | "achievements">("tasks");
-
-  // Inline editing state
+  const [selectedTab, setSelectedTab] = useState<"tasks" | "calendar" | "achievements" | "profile">("tasks");
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
   const [editTaskDesc, setEditTaskDesc] = useState("");
   const [showConfetti, setShowConfetti] = useState(false);
-
-  // Completion tags state
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
   const tagCounter = useRef(0);
+  const notifiedToday = useRef(false);
+
+  const { checkPendingTasks, requestPermission } = useNotifications();
 
   const weekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 });
   const weekDays = eachDayOfInterval({ start: currentWeekStart, end: weekEnd });
@@ -97,23 +135,73 @@ export default function Dashboard() {
   const year = getYear(currentWeekStart);
   const today = startOfDay(new Date());
 
+  // Check if user is "premium" — completed all tasks this month
+  const currentMonth = new Date().getMonth() + 1;
+  const currentYear = new Date().getFullYear();
+  const monthTasks = allTasks.filter((t) => {
+    const d = new Date(t.scheduled_date + "T00:00:00");
+    return d.getMonth() + 1 === currentMonth && d.getFullYear() === currentYear && isBefore(startOfDay(d), startOfDay(new Date()));
+  });
+  const isPremium = monthTasks.length > 0 && monthTasks.every((t) => t.is_completed);
+
+  // Check weekly trophies
+  const checkWeeklyAchievement = useCallback(async (weekTasks: Task[], wn: number, yr: number) => {
+    if (weekTasks.length === 0) return;
+    const allDone = weekTasks.every((t) => t.is_completed);
+    if (!allDone) return;
+    // Check if already has this achievement
+    const existing = achievements.find(
+      (a) => a.achievement_type === "weekly_trophy" && a.week_number === wn && a.year === yr
+    );
+    if (existing) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { error } = await supabase.from("achievements").insert({
+      user_id: user.id,
+      title: `Semana ${wn} Completa!`,
+      description: "Todas as tarefas da semana concluídas",
+      achievement_date: format(new Date(), "yyyy-MM-dd"),
+      achievement_type: "weekly_trophy",
+      week_number: wn,
+      month: new Date().getMonth() + 1,
+      year: yr,
+    });
+    if (!error) {
+      toast.success("🏆 Troféu desbloqueado! Semana completa!");
+      setShowConfetti(true);
+      setTimeout(() => setShowConfetti(false), 4000);
+    }
+  }, [achievements]);
+
   const fetchData = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { navigate("/register"); return; }
 
     const [profileRes, tasksRes, allTasksRes, achievementsRes] = await Promise.all([
-      supabase.from("profiles").select("full_name, objectives").eq("user_id", user.id).single(),
+      supabase.from("profiles").select("full_name, objectives, avatar_url, avatar_type").eq("user_id", user.id).single(),
       supabase.from("tasks").select("*").eq("user_id", user.id).gte("scheduled_date", format(currentWeekStart, "yyyy-MM-dd")).lte("scheduled_date", format(weekEnd, "yyyy-MM-dd")).order("scheduled_date").order("scheduled_time"),
       supabase.from("tasks").select("*").eq("user_id", user.id).order("scheduled_date").order("scheduled_time"),
-      supabase.from("achievements").select("*").eq("user_id", user.id).eq("month", new Date().getMonth() + 1).eq("year", new Date().getFullYear()).order("achievement_date", { ascending: false }),
+      supabase.from("achievements").select("*").eq("user_id", user.id).order("achievement_date", { ascending: false }),
     ]);
 
-    if (profileRes.data) setProfile(profileRes.data);
+    if (profileRes.data) setProfile(profileRes.data as Profile);
     if (tasksRes.data) setTasks(tasksRes.data);
     if (allTasksRes.data) setAllTasks(allTasksRes.data);
     if (achievementsRes.data) setAchievements(achievementsRes.data);
     setLoading(false);
-  }, [currentWeekStart, navigate]);
+
+    // Check pending tasks for notification
+    if (!notifiedToday.current && tasksRes.data) {
+      const todayStr = format(new Date(), "yyyy-MM-dd");
+      const pendingToday = tasksRes.data.filter(
+        (t) => t.scheduled_date === todayStr && !t.is_completed
+      ).length;
+      if (pendingToday > 0) {
+        checkPendingTasks(pendingToday);
+        notifiedToday.current = true;
+      }
+    }
+  }, [currentWeekStart, navigate, checkPendingTasks]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -123,6 +211,13 @@ export default function Dashboard() {
     return () => subscription.unsubscribe();
   }, [fetchData, navigate]);
 
+  // Auto-check weekly trophies when tasks update
+  useEffect(() => {
+    if (tasks.length > 0) {
+      checkWeeklyAchievement(tasks, weekNumber, year);
+    }
+  }, [tasks, weekNumber, year, checkWeeklyAchievement]);
+
   const generateAITasks = async () => {
     if (!profile) return;
     setGeneratingTasks(true);
@@ -131,29 +226,20 @@ export default function Dashboard() {
         body: { objectives: profile.objectives, fullName: profile.full_name },
       });
       if (error) throw error;
-
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !data?.tasks?.length) throw new Error("No tasks generated");
-
       const todayDate = new Date();
       const tasksToInsert = data.tasks.map((t: any) => {
         const date = new Date(todayDate);
         date.setDate(date.getDate() + (t.day_offset || 0));
         return {
-          user_id: user.id,
-          title: t.title,
-          description: t.description,
-          scheduled_date: format(date, "yyyy-MM-dd"),
-          scheduled_time: t.time || "09:00",
-          is_ai_generated: true,
-          week_number: getWeek(date, { weekStartsOn: 1 }),
-          year: getYear(date),
+          user_id: user.id, title: t.title, description: t.description,
+          scheduled_date: format(date, "yyyy-MM-dd"), scheduled_time: t.time || "09:00",
+          is_ai_generated: true, week_number: getWeek(date, { weekStartsOn: 1 }), year: getYear(date),
         };
       });
-
       const { error: insertError } = await supabase.from("tasks").insert(tasksToInsert);
       if (insertError) throw insertError;
-
       toast.success(`${tasksToInsert.length} tarefas geradas pela IA!`);
       fetchData();
     } catch (err: any) {
@@ -168,13 +254,9 @@ export default function Dashboard() {
     if (!user) return;
     const date = new Date(newDate + "T00:00:00");
     const { error } = await supabase.from("tasks").insert({
-      user_id: user.id,
-      title: newTitle,
-      description: newDesc || null,
-      scheduled_date: newDate,
-      scheduled_time: newTime,
-      week_number: getWeek(date, { weekStartsOn: 1 }),
-      year: getYear(date),
+      user_id: user.id, title: newTitle, description: newDesc || null,
+      scheduled_date: newDate, scheduled_time: newTime,
+      week_number: getWeek(date, { weekStartsOn: 1 }), year: getYear(date),
     });
     if (error) { toast.error(error.message); return; }
     toast.success("Tarefa adicionada!");
@@ -185,25 +267,20 @@ export default function Dashboard() {
   const toggleTask = async (task: Task, e: React.MouseEvent) => {
     const completed = !task.is_completed;
     const { error } = await supabase.from("tasks").update({
-      is_completed: completed,
-      completed_at: completed ? new Date().toISOString() : null,
+      is_completed: completed, completed_at: completed ? new Date().toISOString() : null,
     }).eq("id", task.id);
     if (error) { toast.error(error.message); return; }
-
     if (completed) {
       tagCounter.current += 1;
       setTagInfo({ show: false, x: 0, y: 0 });
-      setTimeout(() => {
-        setTagInfo({ show: true, x: e.clientX, y: e.clientY });
-      }, 10);
+      setTimeout(() => setTagInfo({ show: true, x: e.clientX, y: e.clientY }), 10);
     }
     fetchData();
   };
 
   const saveTaskEdit = async (taskId: string) => {
     const { error } = await supabase.from("tasks").update({
-      title: editTaskTitle,
-      description: editTaskDesc || null,
+      title: editTaskTitle, description: editTaskDesc || null,
     }).eq("id", taskId);
     if (error) { toast.error(error.message); return; }
     setEditingTaskId(null);
@@ -221,13 +298,11 @@ export default function Dashboard() {
     if (!user || !achievementTitle.trim()) return;
     const todayDate = new Date();
     const { error } = await supabase.from("achievements").insert({
-      user_id: user.id,
-      title: achievementTitle,
+      user_id: user.id, title: achievementTitle,
       achievement_date: format(todayDate, "yyyy-MM-dd"),
       achievement_type: type,
       week_number: getWeek(todayDate, { weekStartsOn: 1 }),
-      month: todayDate.getMonth() + 1,
-      year: todayDate.getFullYear(),
+      month: todayDate.getMonth() + 1, year: todayDate.getFullYear(),
     });
     if (error) { toast.error(error.message); return; }
     toast.success("Conquista registrada! 🏆");
@@ -263,8 +338,9 @@ export default function Dashboard() {
     );
   }
 
-  const dailyAchievements = achievements.filter(a => a.achievement_type === "daily");
-  const weeklyAchievements = achievements.filter(a => a.achievement_type === "weekly");
+  const weeklyTrophies = achievements.filter((a) => a.achievement_type === "weekly_trophy");
+  const dailyAchievements = achievements.filter((a) => a.achievement_type === "daily");
+  const weeklyAchievements = achievements.filter((a) => a.achievement_type === "weekly");
 
   return (
     <div className="min-h-screen relative">
@@ -278,12 +354,9 @@ export default function Dashboard() {
         <div className="mx-auto max-w-2xl px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Anchor className="h-6 w-6 text-primary" />
-            {/* Golden floating card for title */}
             <motion.div
               className="px-4 py-1.5 rounded-xl bg-card/90 backdrop-blur-sm border border-primary/20"
-              style={{
-                boxShadow: "0 8px 25px -5px rgba(255, 215, 0, 0.25), 0 4px 10px -3px rgba(0,0,0,0.15)",
-              }}
+              style={{ boxShadow: "0 8px 25px -5px rgba(255, 215, 0, 0.25), 0 4px 10px -3px rgba(0,0,0,0.15)" }}
               animate={{ y: [0, -3, 0] }}
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             >
@@ -293,6 +366,12 @@ export default function Dashboard() {
             </motion.div>
           </div>
           <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" onClick={() => requestPermission().then((ok) => {
+              if (ok) toast.success("Notificações ativadas! 🔔");
+              else toast.error("Permissão de notificação negada");
+            })}>
+              <Bell className="h-4 w-4" />
+            </Button>
             <MissionsDrawer />
             <Button variant="ghost" size="icon" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
@@ -319,17 +398,21 @@ export default function Dashboard() {
 
       {/* Tabs */}
       <section className="relative z-[1] mx-auto max-w-2xl px-4 pt-4">
-        <div className="flex gap-2">
-          {(["tasks", "calendar", "achievements"] as const).map((tab) => (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {([
+            { key: "tasks", label: "📋 Tarefas" },
+            { key: "calendar", label: "📅 Calendário" },
+            { key: "achievements", label: "🏆 Conquistas" },
+            { key: "profile", label: "👤 Perfil" },
+          ] as const).map((tab) => (
             <Button
-              key={tab}
-              variant={selectedTab === tab ? "default" : "outline"}
+              key={tab.key}
+              variant={selectedTab === tab.key ? "default" : "outline"}
               size="sm"
-              onClick={() => setSelectedTab(tab)}
+              onClick={() => setSelectedTab(tab.key)}
+              className="whitespace-nowrap"
             >
-              {tab === "tasks" && "📋 Tarefas"}
-              {tab === "calendar" && "📅 Calendário"}
-              {tab === "achievements" && "🏆 Conquistas"}
+              {tab.label}
             </Button>
           ))}
         </div>
@@ -355,7 +438,7 @@ export default function Dashboard() {
               {/* Action Buttons */}
               <div className="flex gap-2 mb-4">
                 <Button onClick={generateAITasks} disabled={generatingTasks} size="sm" className="flex-1">
-                  {generatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "🤖"}
+                  {generatingTasks ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <img src={chopper} alt="" className="w-5 h-5 rounded-full mr-1" />}
                   {generatingTasks ? "Gerando..." : "Gerar Tarefas com IA"}
                 </Button>
                 <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -369,23 +452,11 @@ export default function Dashboard() {
                       <DialogTitle className="font-display">Nova Tarefa</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-3">
-                      <div>
-                        <Label>Título</Label>
-                        <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Nome da tarefa" />
-                      </div>
-                      <div>
-                        <Label>Descrição</Label>
-                        <Textarea value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Detalhes (opcional)" />
-                      </div>
+                      <div><Label>Título</Label><Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Nome da tarefa" /></div>
+                      <div><Label>Descrição</Label><Textarea value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Detalhes (opcional)" /></div>
                       <div className="flex gap-2">
-                        <div className="flex-1">
-                          <Label>Data</Label>
-                          <Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
-                        </div>
-                        <div className="flex-1">
-                          <Label>Hora</Label>
-                          <Input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} />
-                        </div>
+                        <div className="flex-1"><Label>Data</Label><Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} /></div>
+                        <div className="flex-1"><Label>Hora</Label><Input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} /></div>
                       </div>
                       <Button onClick={addTask} className="w-full" disabled={!newTitle.trim()}>Adicionar Tarefa</Button>
                     </div>
@@ -393,7 +464,7 @@ export default function Dashboard() {
                 </Dialog>
               </div>
 
-              {/* Tasks as scrollable feed with 3D floating cards */}
+              {/* Tasks feed */}
               <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1" style={{ scrollbarWidth: "thin" }}>
                 {weekDays.map((day, dayIndex) => {
                   const dayTasks = tasks.filter((t) => isSameDay(new Date(t.scheduled_date + "T00:00:00"), day));
@@ -419,62 +490,60 @@ export default function Dashboard() {
                         <p className="text-xs text-muted-foreground italic">Nenhuma tarefa para este dia</p>
                       ) : (
                         <div className="space-y-2">
-                          {dayTasks.map((task, taskIndex) => (
-                            <motion.div
-                              key={task.id}
-                              className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10 bg-card/90 ${getTaskStatusStyle(task)} ${task.is_completed ? "opacity-80" : ""}`}
-                              initial={{ opacity: 0, y: 15 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: dayIndex * 0.08 + taskIndex * 0.04, duration: 0.4 }}
-                              style={{ boxShadow: "0 4px 14px -3px rgba(0,0,0,0.1)" }}
-                            >
-                              {editingTaskId === task.id ? (
-                                <div className="flex-1 space-y-2" onClick={(e) => e.stopPropagation()}>
-                                  <Input value={editTaskTitle} onChange={(e) => setEditTaskTitle(e.target.value)} className="text-sm h-8" />
-                                  <Input value={editTaskDesc} onChange={(e) => setEditTaskDesc(e.target.value)} placeholder="Descrição" className="text-xs h-7" />
-                                  <div className="flex gap-1">
-                                    <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => saveTaskEdit(task.id)}>
-                                      <Check className="h-3 w-3" />
-                                    </Button>
-                                    <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditingTaskId(null)}>
-                                      <X className="h-3 w-3" />
-                                    </Button>
+                          {dayTasks.map((task, taskIndex) => {
+                            const character = getCharacterForTask(task.id);
+                            return (
+                              <motion.div
+                                key={task.id}
+                                className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10 bg-card/90 ${getTaskStatusStyle(task)} ${task.is_completed ? "opacity-80" : ""}`}
+                                initial={{ opacity: 0, y: 15 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: dayIndex * 0.08 + taskIndex * 0.04, duration: 0.4 }}
+                                style={{ boxShadow: "0 4px 14px -3px rgba(0,0,0,0.1)" }}
+                              >
+                                {editingTaskId === task.id ? (
+                                  <div className="flex-1 space-y-2" onClick={(e) => e.stopPropagation()}>
+                                    <Input value={editTaskTitle} onChange={(e) => setEditTaskTitle(e.target.value)} className="text-sm h-8" />
+                                    <Input value={editTaskDesc} onChange={(e) => setEditTaskDesc(e.target.value)} placeholder="Descrição" className="text-xs h-7" />
+                                    <div className="flex gap-1">
+                                      <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => saveTaskEdit(task.id)}><Check className="h-3 w-3" /></Button>
+                                      <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditingTaskId(null)}><X className="h-3 w-3" /></Button>
+                                    </div>
                                   </div>
-                                </div>
-                              ) : (
-                                <>
-                                  <motion.div
-                                    className="flex items-center justify-center w-6 h-6 text-sm flex-shrink-0"
-                                    onClick={(e) => toggleTask(task, e)}
-                                  >
-                                    {getTaskStatusIcon(task)}
-                                  </motion.div>
-                                  <div className="flex-1 min-w-0" onClick={(e) => toggleTask(task, e)}>
-                                    <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                                      {task.title}
-                                      {task.is_ai_generated && " 🤖"}
-                                    </p>
-                                    {task.description && (
-                                      <p className="text-xs text-muted-foreground truncate">{task.description}</p>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-1">
-                                    {task.scheduled_time && (
-                                      <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                        {task.scheduled_time.slice(0, 5)}
-                                      </span>
-                                    )}
-                                    <button
-                                      onClick={(e) => { e.stopPropagation(); startEditTask(task); }}
-                                      className="p-1 rounded-lg hover:bg-accent transition-colors"
+                                ) : (
+                                  <>
+                                    <motion.div
+                                      className="flex items-center justify-center w-6 h-6 text-sm flex-shrink-0"
+                                      onClick={(e) => toggleTask(task, e)}
                                     >
-                                      <Edit3 className="h-3 w-3 text-muted-foreground" />
-                                    </button>
-                                  </div>
-                                </>
-                              )}
-                            </motion.div>
-                          ))}
+                                      {getTaskStatusIcon(task)}
+                                    </motion.div>
+                                    {/* One Piece character icon */}
+                                    <div className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
+                                      <img src={character.src} alt={character.name} className="w-full h-full object-cover" />
+                                    </div>
+                                    <div className="flex-1 min-w-0" onClick={(e) => toggleTask(task, e)}>
+                                      <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                                        {task.title}
+                                        {task.is_ai_generated && ` ${character.emoji}`}
+                                      </p>
+                                      {task.description && (
+                                        <p className="text-xs text-muted-foreground truncate">{task.description}</p>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      {task.scheduled_time && (
+                                        <span className="text-xs text-muted-foreground whitespace-nowrap">{task.scheduled_time.slice(0, 5)}</span>
+                                      )}
+                                      <button onClick={(e) => { e.stopPropagation(); startEditTask(task); }} className="p-1 rounded-lg hover:bg-accent transition-colors">
+                                        <Edit3 className="h-3 w-3 text-muted-foreground" />
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </motion.div>
+                            );
+                          })}
                         </div>
                       )}
                     </motion.div>
@@ -493,45 +562,49 @@ export default function Dashboard() {
           {selectedTab === "achievements" && (
             <WaveTransition tabKey="achievements">
               <div className="flex justify-between items-center mb-4">
-                <p className="font-display text-lg tracking-wide text-foreground">
-                  🏆 Conquistas — {format(new Date(), "MMMM yyyy", { locale: ptBR })}
-                </p>
+                <p className="font-display text-lg tracking-wide text-foreground">🏆 Conquistas</p>
                 <Dialog open={achievementDialogOpen} onOpenChange={setAchievementDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button size="sm" variant="outline">
-                      <Plus className="h-4 w-4 mr-1" /> Registrar
-                    </Button>
+                    <Button size="sm" variant="outline"><Plus className="h-4 w-4 mr-1" /> Registrar</Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle className="font-display">Registrar Conquista</DialogTitle>
-                    </DialogHeader>
+                    <DialogHeader><DialogTitle className="font-display">Registrar Conquista</DialogTitle></DialogHeader>
                     <div className="space-y-3">
-                      <div>
-                        <Label>Título da Conquista</Label>
-                        <Input value={achievementTitle} onChange={(e) => setAchievementTitle(e.target.value)} placeholder="Ex: Completei todas as tarefas!" />
-                      </div>
+                      <div><Label>Título da Conquista</Label><Input value={achievementTitle} onChange={(e) => setAchievementTitle(e.target.value)} placeholder="Ex: Completei todas as tarefas!" /></div>
                       <div className="flex gap-2">
-                        <Button onClick={() => addAchievement("daily")} className="flex-1" disabled={!achievementTitle.trim()}>
-                          📅 Conquista Diária
-                        </Button>
-                        <Button onClick={() => addAchievement("weekly")} className="flex-1" variant="secondary" disabled={!achievementTitle.trim()}>
-                          📆 Conquista Semanal
-                        </Button>
+                        <Button onClick={() => addAchievement("daily")} className="flex-1" disabled={!achievementTitle.trim()}>📅 Diária</Button>
+                        <Button onClick={() => addAchievement("weekly")} className="flex-1" variant="secondary" disabled={!achievementTitle.trim()}>📆 Semanal</Button>
                       </div>
                     </div>
                   </DialogContent>
                 </Dialog>
               </div>
 
+              {/* Weekly Trophies - Wanted Posters */}
+              {weeklyTrophies.length > 0 && (
+                <div className="mb-6">
+                  <p className="font-display text-sm tracking-wide text-muted-foreground mb-3">🏴‍☠️ Troféus Semanais — Cartazes de Procurado</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {weeklyTrophies.map((a) => (
+                      <WantedPosterTrophy
+                        key={a.id}
+                        title={a.title}
+                        weekNumber={a.week_number}
+                        date={format(new Date(a.achievement_date + "T00:00:00"), "dd/MM/yyyy")}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="mb-6">
                 <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📅 Conquistas Diárias</p>
                 {dailyAchievements.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista diária registrada neste mês</p>
+                  <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista diária registrada</p>
                 ) : (
                   <div className="space-y-2">
                     {dailyAchievements.map((a, i) => (
-                      <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3 transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10"
+                      <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3"
                         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
                         <Trophy className="h-4 w-4 text-primary flex-shrink-0" />
                         <div className="flex-1">
@@ -547,11 +620,11 @@ export default function Dashboard() {
               <div>
                 <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📆 Conquistas Semanais</p>
                 {weeklyAchievements.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista semanal registrada neste mês</p>
+                  <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">Nenhuma conquista semanal registrada</p>
                 ) : (
                   <div className="space-y-2">
                     {weeklyAchievements.map((a, i) => (
-                      <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3 transition-all duration-200 hover:scale-[1.02] hover:shadow-md hover:shadow-primary/10"
+                      <motion.div key={a.id} className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3 flex items-center gap-3"
                         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
                         <Trophy className="h-4 w-4 text-primary flex-shrink-0" />
                         <div className="flex-1">
@@ -563,6 +636,12 @@ export default function Dashboard() {
                   </div>
                 )}
               </div>
+            </WaveTransition>
+          )}
+
+          {selectedTab === "profile" && profile && (
+            <WaveTransition tabKey="profile">
+              <ProfileTab profile={profile} isPremium={isPremium} onProfileUpdate={fetchData} />
             </WaveTransition>
           )}
         </AnimatePresence>
