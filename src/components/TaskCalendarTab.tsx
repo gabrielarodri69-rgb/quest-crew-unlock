@@ -5,6 +5,24 @@ import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+import luffy from "@/assets/luffy.png";
+import zoro from "@/assets/zoro.png";
+import nami from "@/assets/nami.png";
+import sanji from "@/assets/sanji.png";
+import robin from "@/assets/robin.png";
+import chopper from "@/assets/chopper.png";
+import franky from "@/assets/franky.png";
+import brook from "@/assets/brook.png";
+import jinbe from "@/assets/jinbe.png";
+import usopp from "@/assets/usopp.png";
+
+const CHAR_POOL = [luffy, zoro, nami, sanji, robin, chopper, franky, brook, jinbe, usopp];
+function getCharImg(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) { h = ((h << 5) - h) + id.charCodeAt(i); h |= 0; }
+  return CHAR_POOL[Math.abs(h) % CHAR_POOL.length];
+}
+
 interface Task {
   id: string;
   title: string;
@@ -138,9 +156,10 @@ export default function TaskCalendarTab({ tasks, allTasks }: TaskCalendarTabProp
               >
                 <div className="flex items-center gap-2">
                   <span className="text-base">{getStatusIcon(task)}</span>
+                  <img src={getCharImg(task.id)} alt="" className="w-5 h-5 rounded-full" />
                   <div className="flex-1">
                     <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                      {task.title} {task.is_ai_generated && "🤖"}
+                      {task.title} {task.is_ai_generated && "⚓"}
                     </p>
                     {task.description && <p className="text-xs text-muted-foreground">{task.description}</p>}
                   </div>
