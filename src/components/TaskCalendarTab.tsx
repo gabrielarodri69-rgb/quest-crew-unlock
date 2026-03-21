@@ -156,9 +156,10 @@ export default function TaskCalendarTab({ tasks, allTasks }: TaskCalendarTabProp
               >
                 <div className="flex items-center gap-2">
                   <span className="text-base">{getStatusIcon(task)}</span>
+                  <img src={getCharImg(task.id)} alt="" className="w-5 h-5 rounded-full" />
                   <div className="flex-1">
                     <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                      {task.title} {task.is_ai_generated && "🤖"}
+                      {task.title} {task.is_ai_generated && "⚓"}
                     </p>
                     {task.description && <p className="text-xs text-muted-foreground">{task.description}</p>}
                   </div>
