@@ -8,6 +8,9 @@ import StrawHatName from "@/components/StrawHatName";
 import ZoroSword from "@/components/ZoroSword";
 import WantedPosterTrophy from "@/components/WantedPosterTrophy";
 import ProfileTab from "@/components/ProfileTab";
+import ActivityLogTab from "@/components/ActivityLogTab";
+import VictoryCard from "@/components/VictoryCard";
+import PremiumWallpaper from "@/components/PremiumWallpaper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +27,6 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { format, startOfWeek, endOfWeek, addWeeks, eachDayOfInterval, isSameDay, getWeek, getYear, isBefore, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-// One Piece character images for AI tasks
 import luffy from "@/assets/luffy.png";
 import zoro from "@/assets/zoro.png";
 import nami from "@/assets/nami.png";
@@ -42,7 +44,7 @@ const CHARACTER_POOL = [
   { name: "Nami", src: nami, emoji: "🧭" },
   { name: "Sanji", src: sanji, emoji: "🍳" },
   { name: "Robin", src: robin, emoji: "📚" },
-  { name: "Chopper", src: chopper, emoji: "💊" },
+  { name: "Chopper", src: chopper, emoji: "🍎" },
   { name: "Franky", src: franky, emoji: "🔧" },
   { name: "Brook", src: brook, emoji: "🎵" },
   { name: "Jinbe", src: jinbe, emoji: "🌊" },
@@ -50,7 +52,6 @@ const CHARACTER_POOL = [
 ];
 
 function getCharacterForTask(taskId: string) {
-  // Deterministic character based on task ID
   let hash = 0;
   for (let i = 0; i < taskId.length; i++) {
     hash = ((hash << 5) - hash) + taskId.charCodeAt(i);
@@ -108,6 +109,7 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [questProgressCount, setQuestProgressCount] = useState(0);
   const [currentWeekStart, setCurrentWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [generatingTasks, setGeneratingTasks] = useState(false);
@@ -118,12 +120,13 @@ export default function Dashboard() {
   const [newTime, setNewTime] = useState("09:00");
   const [achievementTitle, setAchievementTitle] = useState("");
   const [achievementDialogOpen, setAchievementDialogOpen] = useState(false);
-  const [selectedTab, setSelectedTab] = useState<"tasks" | "calendar" | "achievements" | "profile">("tasks");
+  const [selectedTab, setSelectedTab] = useState<"tasks" | "calendar" | "achievements" | "profile" | "log">("tasks");
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
   const [editTaskDesc, setEditTaskDesc] = useState("");
   const [showConfetti, setShowConfetti] = useState(false);
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
+  const [showVictoryCard, setShowVictoryCard] = useState(false);
   const tagCounter = useRef(0);
   const notifiedToday = useRef(false);
 
@@ -135,7 +138,7 @@ export default function Dashboard() {
   const year = getYear(currentWeekStart);
   const today = startOfDay(new Date());
 
-  // Check if user is "premium" — completed all tasks this month
+  // Premium = completed all tasks AND all quests for the current month
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
   const monthTasks = allTasks.filter((t) => {
@@ -144,12 +147,14 @@ export default function Dashboard() {
   });
   const isPremium = monthTasks.length > 0 && monthTasks.every((t) => t.is_completed);
 
-  // Check weekly trophies
+  // Check if weekly tasks + quests are all done (for victory card & premium icons)
+  const weekTasks = tasks;
+  const allWeekTasksDone = weekTasks.length > 0 && weekTasks.every((t) => t.is_completed);
+
   const checkWeeklyAchievement = useCallback(async (weekTasks: Task[], wn: number, yr: number) => {
     if (weekTasks.length === 0) return;
     const allDone = weekTasks.every((t) => t.is_completed);
     if (!allDone) return;
-    // Check if already has this achievement
     const existing = achievements.find(
       (a) => a.achievement_type === "weekly_trophy" && a.week_number === wn && a.year === yr
     );
@@ -169,6 +174,7 @@ export default function Dashboard() {
     if (!error) {
       toast.success("🏆 Troféu desbloqueado! Semana completa!");
       setShowConfetti(true);
+      setShowVictoryCard(true);
       setTimeout(() => setShowConfetti(false), 4000);
     }
   }, [achievements]);
@@ -177,22 +183,23 @@ export default function Dashboard() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { navigate("/register"); return; }
 
-    const [profileRes, tasksRes, allTasksRes, achievementsRes] = await Promise.all([
+    const todayStr = format(new Date(), "yyyy-MM-dd");
+    const [profileRes, tasksRes, allTasksRes, achievementsRes, questRes] = await Promise.all([
       supabase.from("profiles").select("full_name, objectives, avatar_url, avatar_type").eq("user_id", user.id).single(),
       supabase.from("tasks").select("*").eq("user_id", user.id).gte("scheduled_date", format(currentWeekStart, "yyyy-MM-dd")).lte("scheduled_date", format(weekEnd, "yyyy-MM-dd")).order("scheduled_date").order("scheduled_time"),
       supabase.from("tasks").select("*").eq("user_id", user.id).order("scheduled_date").order("scheduled_time"),
       supabase.from("achievements").select("*").eq("user_id", user.id).order("achievement_date", { ascending: false }),
+      supabase.from("quest_progress").select("quest_id").eq("user_id", user.id).eq("completed_date", todayStr),
     ]);
 
     if (profileRes.data) setProfile(profileRes.data as Profile);
     if (tasksRes.data) setTasks(tasksRes.data);
     if (allTasksRes.data) setAllTasks(allTasksRes.data);
     if (achievementsRes.data) setAchievements(achievementsRes.data);
+    if (questRes.data) setQuestProgressCount(questRes.data.length);
     setLoading(false);
 
-    // Check pending tasks for notification
     if (!notifiedToday.current && tasksRes.data) {
-      const todayStr = format(new Date(), "yyyy-MM-dd");
       const pendingToday = tasksRes.data.filter(
         (t) => t.scheduled_date === todayStr && !t.is_completed
       ).length;
@@ -211,12 +218,24 @@ export default function Dashboard() {
     return () => subscription.unsubscribe();
   }, [fetchData, navigate]);
 
-  // Auto-check weekly trophies when tasks update
   useEffect(() => {
     if (tasks.length > 0) {
       checkWeeklyAchievement(tasks, weekNumber, year);
     }
   }, [tasks, weekNumber, year, checkWeeklyAchievement]);
+
+  const logTaskActivity = async (taskTitle: string, taskId: string) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const userName = profile?.full_name || "Tripulante";
+    await supabase.from("activity_log").insert({
+      user_id: user.id,
+      user_name: userName,
+      action_type: "task_completed",
+      message: `Missão Cumprida, Capitão! Tarefa "${taskTitle}" concluída.`,
+      task_id: taskId,
+    });
+  };
 
   const generateAITasks = async () => {
     if (!profile) return;
@@ -274,6 +293,7 @@ export default function Dashboard() {
       tagCounter.current += 1;
       setTagInfo({ show: false, x: 0, y: 0 });
       setTimeout(() => setTagInfo({ show: true, x: e.clientX, y: e.clientY }), 10);
+      logTaskActivity(task.title, task.id);
     }
     fetchData();
   };
@@ -349,6 +369,16 @@ export default function Dashboard() {
       <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
       <ConfettiEffect active={showConfetti} />
 
+      <AnimatePresence>
+        {showVictoryCard && profile && (
+          <VictoryCard
+            userName={profile.full_name}
+            weekNumber={weekNumber}
+            onClose={() => setShowVictoryCard(false)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
         <div className="mx-auto max-w-2xl px-4 py-4 flex items-center justify-between">
@@ -403,6 +433,7 @@ export default function Dashboard() {
             { key: "tasks", label: "📋 Tarefas" },
             { key: "calendar", label: "📅 Calendário" },
             { key: "achievements", label: "🏆 Conquistas" },
+            { key: "log", label: "📜 Diário" },
             { key: "profile", label: "👤 Perfil" },
           ] as const).map((tab) => (
             <Button
@@ -518,7 +549,6 @@ export default function Dashboard() {
                                     >
                                       {getTaskStatusIcon(task)}
                                     </motion.div>
-                                    {/* One Piece character icon */}
                                     <div className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
                                       <img src={character.src} alt={character.name} className="w-full h-full object-cover" />
                                     </div>
@@ -580,7 +610,6 @@ export default function Dashboard() {
                 </Dialog>
               </div>
 
-              {/* Weekly Trophies - Wanted Posters */}
               {weeklyTrophies.length > 0 && (
                 <div className="mb-6">
                   <p className="font-display text-sm tracking-wide text-muted-foreground mb-3">🏴‍☠️ Troféus Semanais — Cartazes de Procurado</p>
@@ -596,6 +625,11 @@ export default function Dashboard() {
                   </div>
                 </div>
               )}
+
+              {/* Premium Wallpaper */}
+              <div className="mb-6">
+                <PremiumWallpaper unlocked={isPremium} />
+              </div>
 
               <div className="mb-6">
                 <p className="font-display text-sm tracking-wide text-muted-foreground mb-2">📅 Conquistas Diárias</p>
@@ -636,6 +670,12 @@ export default function Dashboard() {
                   </div>
                 )}
               </div>
+            </WaveTransition>
+          )}
+
+          {selectedTab === "log" && (
+            <WaveTransition tabKey="log">
+              <ActivityLogTab />
             </WaveTransition>
           )}
 
