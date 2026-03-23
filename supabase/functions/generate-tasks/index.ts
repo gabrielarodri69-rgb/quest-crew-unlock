@@ -24,15 +24,15 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `Você é um assistente de produtividade chamado "Manual de Bordo". Gere tarefas semanais personalizadas baseadas nos objetivos do usuário. Responda APENAS com JSON válido, sem markdown.`
+            content: `Você é um assistente de produtividade chamado "Manual de Bordo" com tema de One Piece. Gere tarefas semanais DIVERSIFICADAS e personalizadas baseadas nos objetivos do usuário. As tarefas devem ser variadas — misture estudo, saúde, trabalho, lazer e hábitos. Nunca repita tarefas genéricas. Responda APENAS com JSON válido, sem markdown.`
           },
           {
             role: "user",
             content: `O usuário ${fullName} tem os seguintes objetivos: "${objectives}". 
             
-Gere 7 tarefas para a semana atual, distribuídas nos próximos 7 dias. Cada tarefa deve ter:
-- title: título curto e objetivo
-- description: descrição breve
+Gere 7 tarefas DIVERSIFICADAS para a semana atual, distribuídas nos próximos 7 dias. Baseie-se fortemente na descrição e objetivos do usuário para criar tarefas únicas e relevantes. Varie entre categorias: estudo, exercício, alimentação, trabalho, lazer, organização pessoal e desenvolvimento. Cada tarefa deve ter:
+- title: título curto, específico e criativo (não genérico)
+- description: descrição breve e motivacional
 - day_offset: número de 0 a 6 (0=hoje, 1=amanhã, etc)
 - time: horário sugerido no formato "HH:MM"
 

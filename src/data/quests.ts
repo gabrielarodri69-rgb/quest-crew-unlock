@@ -76,7 +76,7 @@ export const quests: Quest[] = [
   },
   {
     id: "fruit",
-    title: "Comer uma fruta",
+    title: "Comer uma fruta 🍎",
     description: "Lanche saudável",
     character: "Chopper",
     image: chopper,
