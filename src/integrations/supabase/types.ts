@@ -53,6 +53,39 @@ export type Database = {
         }
         Relationships: []
       }
+      activity_log: {
+        Row: {
+          action_type: string
+          created_at: string
+          id: string
+          message: string
+          quest_id: string | null
+          task_id: string | null
+          user_id: string
+          user_name: string
+        }
+        Insert: {
+          action_type: string
+          created_at?: string
+          id?: string
+          message: string
+          quest_id?: string | null
+          task_id?: string | null
+          user_id: string
+          user_name?: string
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          id?: string
+          message?: string
+          quest_id?: string | null
+          task_id?: string | null
+          user_id?: string
+          user_name?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_type: string | null
@@ -82,6 +115,30 @@ export type Database = {
           id?: string
           objectives?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      quest_progress: {
+        Row: {
+          completed_date: string
+          created_at: string
+          id: string
+          quest_id: string
+          user_id: string
+        }
+        Insert: {
+          completed_date?: string
+          created_at?: string
+          id?: string
+          quest_id: string
+          user_id: string
+        }
+        Update: {
+          completed_date?: string
+          created_at?: string
+          id?: string
+          quest_id?: string
           user_id?: string
         }
         Relationships: []
