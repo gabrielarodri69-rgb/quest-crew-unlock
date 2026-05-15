@@ -550,7 +550,7 @@ export default function Dashboard() {
                                       {getTaskStatusIcon(task)}
                                     </motion.div>
                                     <div className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
-                                      <img src={character.src} alt={character.name} className="w-full h-full object-cover" />
+                                      <img src={character.src} alt={`Tripulante ${character.name}`} className="w-full h-full object-cover" />
                                     </div>
                                     <div className="flex-1 min-w-0" onClick={(e) => toggleTask(task, e)}>
                                       <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
