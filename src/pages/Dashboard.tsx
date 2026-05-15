@@ -396,14 +396,14 @@ export default function Dashboard() {
             </motion.div>
           </div>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={() => requestPermission().then((ok) => {
+            <Button variant="ghost" size="icon" aria-label="Ativar notificações de tarefas pendentes" onClick={() => requestPermission().then((ok) => {
               if (ok) toast.success("Notificações ativadas! 🔔");
               else toast.error("Permissão de notificação negada");
             })}>
               <Bell className="h-4 w-4" />
             </Button>
             <MissionsDrawer />
-            <Button variant="ghost" size="icon" onClick={handleLogout}>
+            <Button variant="ghost" size="icon" aria-label="Sair da conta" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
