@@ -44,7 +44,7 @@ export default function CrewGallery({ completed }: CrewGalleryProps) {
           >
             <img
               src={q.image}
-              alt={q.character}
+              alt={`Tripulante ${q.character}`}
               className="h-12 w-12 rounded-full object-cover"
             />
           </motion.div>
@@ -63,7 +63,7 @@ export default function CrewGallery({ completed }: CrewGalleryProps) {
           >
             <img
               src={bonusCharacter.image}
-              alt="Usopp"
+              alt="Tripulante Usopp bônus"
               className="h-12 w-12 rounded-full object-cover"
             />
           </motion.div>

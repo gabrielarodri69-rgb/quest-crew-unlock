@@ -391,19 +391,19 @@ export default function Dashboard() {
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             >
               <h1 className="font-display text-2xl tracking-wider" style={{ color: "#FFD700" }}>
-                Manual de Bordo
+                Manual de Bordo — Agenda Diária
               </h1>
             </motion.div>
           </div>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={() => requestPermission().then((ok) => {
+            <Button variant="ghost" size="icon" aria-label="Ativar notificações de tarefas pendentes" onClick={() => requestPermission().then((ok) => {
               if (ok) toast.success("Notificações ativadas! 🔔");
               else toast.error("Permissão de notificação negada");
             })}>
               <Bell className="h-4 w-4" />
             </Button>
             <MissionsDrawer />
-            <Button variant="ghost" size="icon" onClick={handleLogout}>
+            <Button variant="ghost" size="icon" aria-label="Sair da conta" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
@@ -455,13 +455,13 @@ export default function Dashboard() {
             <WaveTransition tabKey="tasks">
               {/* Week Navigation */}
               <div className="flex items-center justify-between mb-4 bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3">
-                <Button variant="ghost" size="icon" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, -1))}>
+                <Button variant="ghost" size="icon" aria-label="Semana anterior" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, -1))}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="font-display text-sm tracking-wide text-foreground">
                   Semana {weekNumber} — {format(currentWeekStart, "dd MMM", { locale: ptBR })} a {format(weekEnd, "dd MMM yyyy", { locale: ptBR })}
                 </span>
-                <Button variant="ghost" size="icon" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, 1))}>
+                <Button variant="ghost" size="icon" aria-label="Próxima semana" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, 1))}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -550,7 +550,7 @@ export default function Dashboard() {
                                       {getTaskStatusIcon(task)}
                                     </motion.div>
                                     <div className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
-                                      <img src={character.src} alt={character.name} className="w-full h-full object-cover" />
+                                      <img src={character.src} alt={`Tripulante ${character.name}`} className="w-full h-full object-cover" />
                                     </div>
                                     <div className="flex-1 min-w-0" onClick={(e) => toggleTask(task, e)}>
                                       <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
