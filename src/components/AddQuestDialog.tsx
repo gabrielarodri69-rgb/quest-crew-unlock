@@ -74,15 +74,18 @@ export default function AddQuestDialog({ onAdd }: AddQuestDialogProps) {
                 <h2 className="font-display text-xl tracking-wide text-foreground">
                   Nova Aventura
                 </h2>
-                <button onClick={() => setOpen(false)}>
+                <button onClick={() => setOpen(false)} aria-label="Fechar diálogo">
                   <X className="h-5 w-5 text-muted-foreground" />
                 </button>
               </div>
 
+              <label htmlFor="custom-quest-title" className="sr-only">Nome da tarefa</label>
               <input
+                id="custom-quest-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Nome da tarefa..."
+                aria-label="Nome da tarefa"
                 className="mb-4 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
               />
