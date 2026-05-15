@@ -66,7 +66,7 @@ export default function Register() {
         <div className="flex items-center gap-3 mb-6 justify-center">
           <Anchor className="h-7 w-7 text-primary" />
           <h1 className="font-display text-3xl tracking-wider text-foreground">
-            Manual de Bordo
+            Manual de Bordo — {isLogin ? "Entrar" : "Criar Conta"}
           </h1>
         </div>
 
