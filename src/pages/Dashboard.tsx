@@ -455,13 +455,13 @@ export default function Dashboard() {
             <WaveTransition tabKey="tasks">
               {/* Week Navigation */}
               <div className="flex items-center justify-between mb-4 bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3">
-                <Button variant="ghost" size="icon" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, -1))}>
+                <Button variant="ghost" size="icon" aria-label="Semana anterior" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, -1))}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="font-display text-sm tracking-wide text-foreground">
                   Semana {weekNumber} — {format(currentWeekStart, "dd MMM", { locale: ptBR })} a {format(weekEnd, "dd MMM yyyy", { locale: ptBR })}
                 </span>
-                <Button variant="ghost" size="icon" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, 1))}>
+                <Button variant="ghost" size="icon" aria-label="Próxima semana" onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, 1))}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
