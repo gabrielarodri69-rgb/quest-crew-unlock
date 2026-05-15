@@ -35,7 +35,7 @@ export default function Landing() {
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.3, type: "spring", damping: 10 }}
         >
-          Manual de Bordo
+          Manual de Bordo — Sua Agenda Diária de Aventuras
         </motion.h1>
 
         <motion.p
