@@ -391,7 +391,7 @@ export default function Dashboard() {
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             >
               <h1 className="font-display text-2xl tracking-wider" style={{ color: "#FFD700" }}>
-                Manual de Bordo
+                Manual de Bordo — Agenda Diária
               </h1>
             </motion.div>
           </div>
