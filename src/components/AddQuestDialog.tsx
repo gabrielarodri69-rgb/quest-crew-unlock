@@ -47,6 +47,7 @@ export default function AddQuestDialog({ onAdd }: AddQuestDialogProps) {
         className="fixed bottom-4 left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
         whileHover={{ scale: 1.15, rotate: 90 }}
         whileTap={{ scale: 0.9 }}
+        aria-label="Adicionar tarefa personalizada"
         title="Adicionar tarefa personalizada"
       >
         <Plus className="h-6 w-6" />
