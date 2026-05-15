@@ -36,6 +36,8 @@ export default function AudioControl() {
       className="fixed bottom-4 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card/80 backdrop-blur-md shadow-lg"
       whileHover={{ scale: 1.15 }}
       whileTap={{ scale: 0.9 }}
+      aria-label={playing ? "Pausar som do mar" : "Tocar som do mar"}
+      aria-pressed={playing}
       title={playing ? "Pausar som do mar" : "Tocar som do mar"}
     >
       {playing ? (
