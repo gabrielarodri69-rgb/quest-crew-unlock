@@ -12,11 +12,13 @@ interface Props {
   size?: number;
   className?: string;
   label?: string;
+  /** "cover" preenche o contêiner inteiro, cortando as sobras (como uma foto de fundo) */
+  fit?: "cover";
 }
 
 const VIEWBOX = { avatar: "90 50 220 220", bust: "0 -44 400 444" };
 
-export default function CrewPortrait({ id, mood = "idle", crop = "avatar", size = 56, className = "", label }: Props) {
+export default function CrewPortrait({ id, mood = "idle", crop = "avatar", size = 56, className = "", label, fit }: Props) {
   // ids únicos: o mesmo retrato pode aparecer duas vezes na tela
   const uid = useId().replace(/:/g, "");
   const svg = useMemo(() => CREW_ART[id].split("__ID__").join(`${uid}-`), [id, uid]);
@@ -29,9 +31,10 @@ export default function CrewPortrait({ id, mood = "idle", crop = "avatar", size 
       aria-hidden={label ? undefined : true}
     >
       <svg
-        width={size}
-        height={size * ratio}
+        width={fit ? "100%" : size}
+        height={fit ? "100%" : size * ratio}
         viewBox={VIEWBOX[crop]}
+        preserveAspectRatio={fit ? "xMidYMid slice" : undefined}
         style={{ display: "block", overflow: "hidden" }}
         dangerouslySetInnerHTML={{ __html: svg }}
       />

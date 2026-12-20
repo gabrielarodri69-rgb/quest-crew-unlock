@@ -1,24 +1,10 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import PirateCoin from "@/components/PirateCoin";
+import { CREW } from "@/data/crew";
 
-const TAGS = [
-  "Concluído!",
-  "Check!",
-  "Boa!",
-  "Feito!",
-  "Top!",
-  "Mandou bem!",
-  "Arrasou!",
-  // One Piece victory phrases
-  "Kaizoku Ou ni ore wa naru! 👒",
-  "Gomu Gomu no Victory! 🥊",
-  "Nada aconteceu. ⚔️",
-  "Yohohoho! 💀🎵",
-  "SUUUPER! 🤖",
-  "Isso é tão kawaii! 🩺",
-  "Tudo pelo Nakama! 🏴‍☠️",
-  "Vamos zarpar! ⛵",
-];
+// Uma fala da tripulação e um punhado de moedas saindo do ponto do clique
+const LINES = Object.values(CREW).map((c) => `${c.name}: “${c.line}”`);
 
 interface CompletionTagsProps {
   show: boolean;
@@ -26,46 +12,59 @@ interface CompletionTagsProps {
   y: number;
 }
 
+interface Burst {
+  id: number;
+  text: string;
+  coins: { dx: number; rot: number; delay: number; size: number }[];
+}
+
 export default function CompletionTags({ show, x, y }: CompletionTagsProps) {
-  const [tags, setTags] = useState<{ id: number; text: string; offsetX: number; offsetY: number }[]>([]);
+  const [burst, setBurst] = useState<Burst | null>(null);
 
   useEffect(() => {
-    if (show) {
-      const count = 2 + Math.floor(Math.random() * 2);
-      const shuffled = [...TAGS].sort(() => Math.random() - 0.5).slice(0, count);
-      setTags(
-        shuffled.map((text, i) => ({
-          id: Date.now() + i,
-          text,
-          offsetX: (Math.random() - 0.5) * 120,
-          offsetY: -(30 + Math.random() * 80),
-        }))
-      );
-      const timer = setTimeout(() => setTags([]), 1500);
-      return () => clearTimeout(timer);
-    }
+    if (!show) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setBurst({
+      id: Date.now(),
+      text: LINES[Math.floor(Math.random() * LINES.length)],
+      coins: calm ? [] : Array.from({ length: 6 }, () => ({
+        dx: (Math.random() - 0.5) * 160,
+        rot: (Math.random() - 0.5) * 720,
+        delay: Math.random() * 0.15,
+        size: 16 + Math.random() * 10,
+      })),
+    });
+    const timer = setTimeout(() => setBurst(null), 1600);
+    return () => clearTimeout(timer);
   }, [show]);
 
   return (
     <AnimatePresence>
-      {tags.map((tag) => (
-        <motion.div
-          key={tag.id}
-          className="fixed z-50 pointer-events-none px-3 py-1.5 rounded-full bg-primary/90 text-primary-foreground font-display text-sm tracking-wide shadow-lg"
-          style={{ left: x, top: y }}
-          initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-          animate={{
-            opacity: [0, 1, 1, 0],
-            scale: [0, 1.2, 1, 0.8],
-            x: tag.offsetX,
-            y: tag.offsetY,
-          }}
-          exit={{ opacity: 0, scale: 0 }}
-          transition={{ duration: 1.2, ease: "easeOut" }}
-        >
-          {tag.text}
-        </motion.div>
-      ))}
+      {burst && (
+        <div key={burst.id} className="pointer-events-none fixed z-50" style={{ left: x, top: y }} aria-live="polite">
+          {burst.coins.map((c, i) => (
+            <span
+              key={i}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{
+                animation: `coin-drop 0.9s cubic-bezier(.3,.6,.5,1) ${c.delay}s forwards`,
+                ["--dx" as string]: `${c.dx}px`,
+                ["--rot" as string]: `${c.rot}deg`,
+              }}
+            >
+              <PirateCoin size={c.size} />
+            </span>
+          ))}
+          <motion.div
+            className="absolute -translate-x-1/2 whitespace-nowrap rounded-full border border-primary/40 bg-card px-3 py-1.5 text-sm font-bold text-primary shadow-lg"
+            initial={{ opacity: 0, y: 0, scale: 0.7 }}
+            animate={{ opacity: [0, 1, 1, 0], y: -70, scale: 1 }}
+            transition={{ duration: 1.5, ease: "easeOut" }}
+          >
+            {burst.text}
+          </motion.div>
+        </div>
+      )}
     </AnimatePresence>
   );
 }

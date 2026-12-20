@@ -24,3 +24,12 @@ export const CREW: Record<CrewId, CrewMember> = {
   wrash: { id: "wrash", name: "Wrash", role: "Faroleiro", color: "#ecc95a", line: "Velho? Chegue mais perto." },
   brasa: { id: "brasa", name: "Brasa", role: "Cozinheiro", color: "#ff9a5a", line: "No ponto. Quem é o próximo?" },
 };
+
+export const CREW_IDS = Object.keys(CREW) as CrewId[];
+
+/** Tripulante fixo para uma tarefa: o mesmo id sempre cai no mesmo personagem */
+export function crewFor(id: string): CrewId {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
+  return CREW_IDS[Math.abs(h) % CREW_IDS.length];
+}

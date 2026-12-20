@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Anchor, ArrowLeft, Check, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Anchor, Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useQuests, type UserQuest } from "@/hooks/useQuests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { CREW } from "@/data/crew";
 import CrewPortrait from "@/components/CrewPortrait";
+import AppShell from "@/components/AppShell";
+import CompletionTags from "@/components/CompletionTags";
+import { useVoyage } from "@/hooks/useVoyage";
 
 const BG = "#0b0f17";
 const CARD = "#171e2b";
@@ -14,7 +17,7 @@ const LINE = "#2a3344";
 const MUTED = "#a7afbd";
 const GOLD = "#ecc95a";
 
-function QuestRow({ quest, onToggle, onDelete }: { quest: UserQuest; onToggle: () => void; onDelete?: () => void }) {
+function QuestRow({ quest, onToggle, onDelete }: { quest: UserQuest; onToggle: (e: React.MouseEvent) => void; onDelete?: () => void }) {
   const member = quest.crew ? CREW[quest.crew] : null;
   const color = member?.color ?? quest.color ?? GOLD;
   return (
@@ -70,6 +73,8 @@ export default function Index() {
   const { playComplete, playUncheck, playVictory } = useSoundEffects();
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [tag, setTag] = useState({ show: false, x: 0, y: 0 });
+  const voyage = useVoyage();
 
   useEffect(() => {
     if (!loading && !userId) navigate("/register");
@@ -88,9 +93,14 @@ export default function Index() {
     prevAllDone.current = allDone;
   }, [allDone, loading, playVictory]);
 
-  const handleToggle = (q: UserQuest) => {
+  const handleToggle = (q: UserQuest, e: React.MouseEvent) => {
     if (q.done) playUncheck();
-    else playComplete();
+    else {
+      playComplete();
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      setTag({ show: false, x: 0, y: 0 });
+      setTimeout(() => setTag({ show: true, x: r.left + r.width / 2, y: r.top }), 10);
+    }
     toggleQuest(q.id);
   };
 
@@ -114,19 +124,17 @@ export default function Index() {
   const today = format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR });
 
   return (
-    <div className="min-h-screen" style={{ background: BG, color: "#ece6d8", fontFamily: "'Alegreya Sans', system-ui, sans-serif" }}>
-      <div className="mx-auto max-w-xl pb-16">
-        <header className="flex items-center gap-3 px-5 pb-2 pt-6">
-          <Link to="/dashboard" aria-label="Voltar ao painel" className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: CARD }}>
-            <ArrowLeft className="h-5 w-5" aria-hidden />
-          </Link>
+    <AppShell curse={voyage.level}>
+      <CompletionTags show={tag.show} x={tag.x} y={tag.y} />
+      <div>
+        <header className="flex items-center gap-3 pb-2">
           <div>
             <p className="text-sm font-extrabold uppercase" style={{ color: "#8b93a3" }}>{today}</p>
             <h1 className="text-4xl leading-none tracking-wide" style={{ fontFamily: "'Pirata One', serif" }}>Quests de hoje</h1>
           </div>
         </header>
 
-        <section className="mx-5 mt-3 rounded-[18px] border p-4" style={{ background: CARD, borderColor: LINE }} aria-live="polite">
+        <section className="mt-3 rounded-[18px] border p-4" style={{ background: CARD, borderColor: LINE }} aria-live="polite">
           <div className="flex items-baseline justify-between">
             <p className="font-extrabold">{allDone ? "O mar foi lembrado do seu lugar." : "Rota do dia"}</p>
             <p className="font-extrabold" style={{ color: GOLD }}>{doneCount} de {quests.length}</p>
@@ -145,16 +153,16 @@ export default function Index() {
           </div>
         )}
 
-        <div className="flex items-baseline justify-between px-5 pb-2 pt-6">
+        <div className="flex items-baseline justify-between pb-3 pt-8">
           <h2 className="text-[19px] font-extrabold">Tripulação de serviço</h2>
         </div>
-        <ul className="flex flex-col gap-1.5 px-3">
+        <ul className="grid gap-2 md:grid-cols-2">
           {crewQuests.map((q) => (
-            <QuestRow key={q.id} quest={q} onToggle={() => handleToggle(q)} />
+            <QuestRow key={q.id} quest={q} onToggle={(e) => handleToggle(q, e)} />
           ))}
         </ul>
 
-        <div className="flex items-center justify-between px-5 pb-2 pt-6">
+        <div className="flex items-center justify-between pb-3 pt-8">
           <h2 className="text-[19px] font-extrabold">Suas quests</h2>
           {!adding && (
             <button type="button" onClick={() => setAdding(true)} className="flex h-11 items-center gap-1 rounded-xl px-4 font-extrabold" style={{ background: GOLD, color: BG }}>
@@ -163,7 +171,7 @@ export default function Index() {
           )}
         </div>
         {adding && (
-          <form onSubmit={submitNew} className="mx-3 mb-2 flex gap-2 rounded-2xl p-3" style={{ background: CARD }}>
+          <form onSubmit={submitNew} className="mb-2 flex gap-2 rounded-2xl p-3" style={{ background: CARD }}>
             <label htmlFor="nova-quest" className="sr-only">Nome da quest</label>
             <input
               id="nova-quest"
@@ -182,15 +190,15 @@ export default function Index() {
           </form>
         )}
         {ownQuests.length > 0 ? (
-          <ul className="flex flex-col gap-1.5 px-3">
+          <ul className="grid gap-2 md:grid-cols-2">
             {ownQuests.map((q) => (
-              <QuestRow key={q.id} quest={q} onToggle={() => handleToggle(q)} onDelete={() => removeQuest(q.id)} />
+              <QuestRow key={q.id} quest={q} onToggle={(e) => handleToggle(q, e)} onDelete={() => removeQuest(q.id)} />
             ))}
           </ul>
         ) : (
-          !adding && <p className="px-5" style={{ color: MUTED }}>Nenhuma ainda. Crie uma para levar a tripulação junto.</p>
+          !adding && <p style={{ color: MUTED }}>Nenhuma ainda. Crie uma para levar a tripulação junto.</p>
         )}
       </div>
-    </div>
+    </AppShell>
   );
 }

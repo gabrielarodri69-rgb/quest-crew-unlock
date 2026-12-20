@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
-import { Anchor, Loader2, MailCheck } from "lucide-react";
+import { Loader2, MailCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import CrewPortrait from "@/components/CrewPortrait";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import OceanBackground from "@/components/OceanBackground";
 
 // O Supabase responde em inglês; aqui viram frases que a pessoa entende
 const ERROR_MESSAGES: Record<string, string> = {
@@ -92,11 +93,10 @@ export default function Register() {
 
   if (awaitingEmail) {
     return (
-      <div className="min-h-screen relative flex items-center justify-center">
-        <OceanBackground />
-        <div className="relative z-10 w-full max-w-md mx-4 bg-card/90 backdrop-blur-md rounded-2xl border border-border p-8 shadow-xl text-center space-y-4">
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <div className="w-full max-w-md bg-card rounded-2xl border border-border p-8 shadow-xl text-center space-y-4">
           <MailCheck className="h-12 w-12 text-primary mx-auto" />
-          <h1 className="font-display text-3xl tracking-wider text-foreground">Confira seu e-mail</h1>
+          <h1 className="font-display text-4xl text-foreground">Confira seu e-mail</h1>
           <p className="text-muted-foreground">
             Enviamos um link para <strong className="text-foreground break-all">{email}</strong>.
             Clique nele para ativar sua conta e depois entre aqui.
@@ -115,23 +115,30 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center">
-      <OceanBackground />
+    <div className="min-h-screen bg-background md:grid md:grid-cols-2">
+      {/* Retrato: topo no celular, metade esquerda no computador */}
+      <div className="relative h-64 overflow-hidden md:h-auto">
+        <CrewPortrait
+          id={isLogin ? "san" : "lori"}
+          crop="bust"
+          fit="cover"
+          className="absolute inset-0"
+          label={isLogin ? "San, a capitã" : "Lori, a guardiã"}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-background" />
+      </div>
       <motion.div
-        className="relative z-10 w-full max-w-md mx-4 bg-card/90 backdrop-blur-md rounded-2xl border border-border p-8 shadow-xl"
+        className="relative mx-auto -mt-16 w-full max-w-md px-5 pb-10 md:mt-0 md:flex md:flex-col md:justify-center md:py-12"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
-        <div className="flex items-center gap-3 mb-6 justify-center">
-          <Anchor className="h-7 w-7 text-primary" />
-          <h1 className="font-display text-3xl tracking-wider text-foreground">
-            Manual de Bordo — {isLogin ? "Entrar" : "Criar Conta"}
-          </h1>
-        </div>
-
-        <p className="text-center text-muted-foreground mb-6">
-          {isLogin ? "Entre na sua conta" : "Registre-se para começar sua jornada"}
+        <Link to="/" className="font-display text-xl text-muted-foreground hover:text-foreground">← Manual de Bordo</Link>
+        <h1 className="mt-2 font-display text-5xl leading-none text-foreground">
+          {isLogin ? "Bem-vinda de volta" : "Assine o rol da tripulação"}
+        </h1>
+        <p className="mt-2 mb-6 text-lg italic text-muted-foreground">
+          {isLogin ? "O mar não esquece quem esqueceu dele." : "Conte seus objetivos. A Zefa traça a rota."}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -197,9 +204,9 @@ export default function Register() {
             )}
           </AnimatePresence>
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="h-12 w-full text-lg font-extrabold" disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isLogin ? "Entrar" : "Registrar"}
+            {isLogin ? "Embarcar" : "Criar conta"}
           </Button>
         </form>
 
@@ -207,9 +214,9 @@ export default function Register() {
         <button
           type="button"
           onClick={() => setIsLogin(!isLogin)}
-          className="mt-4 w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="mt-4 h-11 w-full text-center font-bold text-primary hover:underline"
         >
-          {isLogin ? "Não tem conta? Registre-se" : "Já tem conta? Faça login"}
+          {isLogin ? "Ainda não tem conta? Criar conta" : "Já tem conta? Entrar"}
         </button>
       </motion.div>
     </div>

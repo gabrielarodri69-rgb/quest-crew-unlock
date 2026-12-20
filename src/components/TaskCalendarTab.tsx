@@ -1,27 +1,11 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, getDay, isBefore, startOfDay } from "date-fns";
+import { addDays, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
-import luffy from "@/assets/luffy.png";
-import zoro from "@/assets/zoro.png";
-import nami from "@/assets/nami.png";
-import sanji from "@/assets/sanji.png";
-import robin from "@/assets/robin.png";
-import chopper from "@/assets/chopper.png";
-import franky from "@/assets/franky.png";
-import brook from "@/assets/brook.png";
-import jinbe from "@/assets/jinbe.png";
-import usopp from "@/assets/usopp.png";
-
-const CHAR_POOL = [luffy, zoro, nami, sanji, robin, chopper, franky, brook, jinbe, usopp];
-function getCharImg(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) { h = ((h << 5) - h) + id.charCodeAt(i); h |= 0; }
-  return CHAR_POOL[Math.abs(h) % CHAR_POOL.length];
-}
+import { BonesX, Tentacle } from "@/components/CurseMarks";
+import CrewPortrait from "@/components/CrewPortrait";
+import { CREW, crewFor } from "@/data/crew";
+import { CURSE_NAMES, type useVoyage } from "@/hooks/useVoyage";
 
 interface Task {
   id: string;
@@ -33,145 +17,137 @@ interface Task {
   is_ai_generated: boolean;
 }
 
-interface TaskCalendarTabProps {
-  tasks: Task[];
+interface Props {
   allTasks: Task[];
+  voyage: ReturnType<typeof useVoyage>;
 }
 
-export default function TaskCalendarTab({ tasks, allTasks }: TaskCalendarTabProps) {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
-  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+export default function TaskCalendarTab({ allTasks, voyage }: Props) {
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [selected, setSelected] = useState<Date>(() => startOfDay(new Date()));
   const today = startOfDay(new Date());
 
-  // Pad start with empty cells for proper weekday alignment
-  const startPad = getDay(monthStart); // 0=Sun
+  // Semanas de segunda a domingo cobrindo o mês inteiro
+  const weeks: Date[] = [];
+  for (let d = startOfWeek(month, { weekStartsOn: 1 }); d <= endOfWeek(endOfMonth(month), { weekStartsOn: 1 }); d = addDays(d, 7)) weeks.push(d);
 
-  const getTasksForDay = (day: Date) =>
-    allTasks.filter((t) => isSameDay(new Date(t.scheduled_date + "T00:00:00"), day));
-
-  const getStatusIcon = (t: Task) => {
-    if (t.is_completed) return "✅";
-    const taskDate = startOfDay(new Date(t.scheduled_date + "T00:00:00"));
-    if (isBefore(taskDate, today) && !t.is_completed) return "❌";
-    return "⏳";
-  };
-
-  const getStatusColor = (t: Task) => {
-    if (t.is_completed) return "border-l-green-500 bg-green-500/10";
-    const taskDate = startOfDay(new Date(t.scheduled_date + "T00:00:00"));
-    if (isBefore(taskDate, today)) return "border-l-red-500 bg-red-500/10";
-    return "border-l-yellow-500 bg-yellow-500/10";
-  };
-
-  const prevMonth = () => setCurrentMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1));
-  const nextMonth = () => setCurrentMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1));
-
-  const dayTasks = selectedDate ? getTasksForDay(selectedDate) : [];
+  const summary = voyage.month(month.getFullYear(), month.getMonth() + 1);
+  const dayTasks = allTasks.filter((t) => t.scheduled_date === format(selected, "yyyy-MM-dd"));
+  const selStat = voyage.day(selected);
 
   return (
-    <div className="space-y-4">
-      {/* Month nav */}
-      <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3">
-        <Button variant="ghost" size="icon" onClick={prevMonth}>
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <span className="font-display text-sm tracking-wide text-foreground capitalize">
-          {format(currentMonth, "MMMM yyyy", { locale: ptBR })}
-        </span>
-        <Button variant="ghost" size="icon" onClick={nextMonth}>
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <section className="rounded-2xl border border-border bg-card p-3 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <button type="button" aria-label="Mês anterior" onClick={() => setMonth((m) => startOfMonth(addDays(m, -1)))} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-accent">
+            <ChevronLeft className="h-5 w-5" aria-hidden />
+          </button>
+          <h2 className="font-display text-3xl capitalize">{format(month, "MMMM yyyy", { locale: ptBR })}</h2>
+          <button type="button" aria-label="Próximo mês" onClick={() => setMonth((m) => addDays(endOfMonth(m), 1))} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-accent">
+            <ChevronRight className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
 
-      {/* Calendar grid */}
-      <div className="bg-card/80 backdrop-blur-sm rounded-xl border border-border p-3">
-        <div className="grid grid-cols-7 gap-1 mb-2">
-          {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d) => (
-            <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">{d}</div>
+        <div className="grid grid-cols-7 gap-1 pb-1">
+          {WEEKDAYS.map((d) => (
+            <div key={d} className="text-center text-xs font-extrabold uppercase text-muted-foreground">{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: startPad }).map((_, i) => (
-            <div key={`pad-${i}`} />
-          ))}
-          {daysInMonth.map((day) => {
-            const dt = getTasksForDay(day);
-            const isToday = isSameDay(day, today);
-            const isSelected = selectedDate && isSameDay(day, selectedDate);
-            const hasCompleted = dt.some((t) => t.is_completed);
-            const hasExpired = dt.some((t) => !t.is_completed && isBefore(startOfDay(new Date(t.scheduled_date + "T00:00:00")), today));
-            const hasPending = dt.some((t) => !t.is_completed && !isBefore(startOfDay(new Date(t.scheduled_date + "T00:00:00")), today));
 
+        <div className="flex flex-col gap-1">
+          {weeks.map((monday) => {
+            const cursed = voyage.weekCursed(monday);
             return (
-              <motion.button
-                key={day.toISOString()}
-                className={`relative aspect-square rounded-lg text-xs flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer
-                  ${isSelected ? "ring-2 ring-primary bg-primary/15" : "hover:bg-accent"}
-                  ${isToday ? "font-bold text-primary" : "text-foreground"}`}
-                onClick={() => setSelectedDate(day)}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <span>{format(day, "d")}</span>
-                {dt.length > 0 && (
-                  <div className="flex gap-0.5">
-                    {hasCompleted && <span className="w-1.5 h-1.5 rounded-full bg-green-500" />}
-                    {hasPending && <span className="w-1.5 h-1.5 rounded-full bg-yellow-500" />}
-                    {hasExpired && <span className="w-1.5 h-1.5 rounded-full bg-red-500" />}
+              <div key={monday.toISOString()} className="relative grid grid-cols-7 gap-1">
+                {Array.from({ length: 7 }, (_, i) => {
+                  const day = addDays(monday, i);
+                  const inMonth = isSameMonth(day, month);
+                  const stat = voyage.day(day);
+                  const isToday = isSameDay(day, today);
+                  const isSel = isSameDay(day, selected);
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setSelected(day)}
+                      aria-pressed={isSel}
+                      aria-label={`${format(day, "d 'de' MMMM", { locale: ptBR })}${stat.success !== null ? `, ${stat.success}% cumprido` : ""}${stat.failed ? ", dia perdido" : ""}`}
+                      className={`relative flex aspect-square min-h-[44px] flex-col items-center justify-center rounded-xl text-sm font-bold transition-colors sm:text-base
+                        ${inMonth ? "" : "opacity-35"}
+                        ${isSel ? "bg-primary text-primary-foreground" : stat.failed ? "bg-[#1a1220] hover:bg-[#241a2c]" : "bg-background/60 hover:bg-accent"}
+                        ${isToday && !isSel ? "ring-2 ring-primary" : ""}`}
+                    >
+                      <span className="relative z-[1]">{format(day, "d")}</span>
+                      {stat.success !== null && (
+                        <span className={`relative z-[1] text-[10px] font-extrabold sm:text-xs ${isSel ? "" : stat.failed ? "text-[#e9dfc6]" : "text-primary"}`}>{stat.success}%</span>
+                      )}
+                      {stat.failed && (
+                        <BonesX className="pointer-events-none absolute inset-0 m-auto h-[78%] w-[78%] opacity-80" />
+                      )}
+                    </button>
+                  );
+                })}
+                {cursed && (
+                  <div className="tentacle-row pointer-events-none absolute inset-x-[-6px] top-1/2 z-[2] h-10 -translate-y-1/2 sm:h-14">
+                    <Tentacle className="h-full w-full" thick={22} amp={10} waves={2.6} />
+                    <span className="sr-only">Semana perdida: nenhuma tarefa ou quest concluída.</span>
                   </div>
                 )}
-              </motion.button>
+              </div>
             );
           })}
         </div>
-      </div>
 
-      {/* Selected day tasks */}
-      {selectedDate && (
-        <motion.div
-          className="space-y-2"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <p className="font-display text-sm tracking-wide text-foreground">
-            {format(selectedDate, "EEEE, dd/MM", { locale: ptBR })} — {dayTasks.length} tarefa(s)
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <span className="flex items-center gap-2"><BonesX size={22} /> Dia abaixo de 100%</span>
+          <span className="flex items-center gap-2"><Tentacle className="h-5 w-12" thick={20} amp={8} waves={1.6} length={160} /> Semana sem nada concluído</span>
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-4">
+        <section className="rounded-2xl border border-border bg-card p-4" aria-live="polite">
+          <p className="text-sm font-extrabold uppercase text-muted-foreground">Balanço do mês</p>
+          <p className="font-display text-3xl" style={{ color: ["#ecc95a", "#b9a6d6", "#9b7fc4", "#ff6b6b"][summary.level] }}>{CURSE_NAMES[summary.level]}</p>
+          <p className="mt-1 text-muted-foreground">
+            {summary.elapsed === 0
+              ? "A travessia deste mês ainda não começou."
+              : `${summary.failed} de ${summary.elapsed} dias perdidos${summary.cursedWeeks ? ` · ${summary.cursedWeeks} ${summary.cursedWeeks > 1 ? "semanas tomadas" : "semana tomada"} pelo mar` : ""}. Média de ${summary.success ?? 0}%.`}
           </p>
+        </section>
+
+        <section>
+          <h3 className="mb-2 text-lg font-extrabold capitalize">
+            {format(selected, "EEEE, d 'de' MMMM", { locale: ptBR })}
+            {selStat.success !== null && <span className="ml-2 text-primary">{selStat.success}%</span>}
+          </h3>
           {dayTasks.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic bg-card/80 rounded-xl p-4 border border-border">
-              Nenhuma tarefa neste dia
+            <p className="rounded-2xl border border-border bg-card p-4 italic text-muted-foreground">
+              {selStat.quests > 0 ? `Sem tarefas na rota. ${selStat.quests} quests cumpridas.` : "Nada na rota deste dia."}
             </p>
           ) : (
-            dayTasks.map((task, i) => (
-              <motion.div
-                key={task.id}
-                className={`rounded-2xl border-l-4 ${getStatusColor(task)} bg-card/80 backdrop-blur-sm border border-border p-3 shadow-md`}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                style={{ transform: "perspective(600px) rotateX(1deg)" }}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-base">{getStatusIcon(task)}</span>
-                  <img src={getCharImg(task.id)} alt="" className="w-5 h-5 rounded-full" />
-                  <div className="flex-1">
-                    <p className={`text-sm font-medium ${task.is_completed ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                      {task.title} {task.is_ai_generated && "⚓"}
-                    </p>
-                    {task.description && <p className="text-xs text-muted-foreground">{task.description}</p>}
-                  </div>
-                  {task.scheduled_time && (
-                    <span className="text-xs text-muted-foreground">{task.scheduled_time.slice(0, 5)}</span>
-                  )}
-                </div>
-              </motion.div>
-            ))
+            <ul className="flex flex-col gap-2">
+              {dayTasks.map((t) => {
+                const c = crewFor(t.id);
+                const late = !t.is_completed && startOfDay(new Date(t.scheduled_date + "T00:00:00")) < today;
+                return (
+                  <li key={t.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+                    <div className="shrink-0 overflow-hidden rounded-full border-2" style={{ borderColor: CREW[c].color }}>
+                      <CrewPortrait id={c} mood={t.is_completed ? "done" : "idle"} size={40} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className={`font-bold ${t.is_completed ? "text-muted-foreground line-through" : ""}`}>{t.title}</p>
+                      <p className="text-sm text-muted-foreground">{t.scheduled_time?.slice(0, 5)} · {CREW[c].name}</p>
+                    </div>
+                    {late && <BonesX size={30} label="Não concluída" />}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </motion.div>
-      )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -12,12 +12,12 @@ interface Particle {
 
 const COLORS = [
   "hsl(48, 96%, 53%)", // gold
-  "hsl(0, 80%, 55%)",  // red (luffy)
-  "hsl(120, 60%, 45%)", // green (zoro)
-  "hsl(30, 90%, 55%)",  // orange (nami)
+  "hsl(0, 80%, 55%)",  // vermelho
+  "hsl(120, 60%, 45%)", // verde
+  "hsl(30, 90%, 55%)",  // laranja
   "hsl(199, 80%, 55%)", // cyan
   "hsl(280, 60%, 55%)", // purple (robin)
-  "hsl(340, 70%, 60%)", // pink (chopper)
+  "hsl(340, 70%, 60%)", // rosa
 ];
 
 let pid = 0;

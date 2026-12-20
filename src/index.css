@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@300;400;500;600;700&family=Pirata+One&family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,59 +6,39 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 215 28% 17%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 215 28% 17%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 28% 17%;
-
-    --primary: 217 91% 60%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 215 28% 17%;
-
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-
-    --accent: 210 40% 96%;
-    --accent-foreground: 215 28% 17%;
-
-    --destructive: 0 84% 60%;
+    /* Mar à noite: fundo quase preto, texto pergaminho, ouro de destaque */
+    --background: 220 35% 7%;
+    --foreground: 42 33% 89%;
+    --card: 219 31% 13%;
+    --card-foreground: 42 33% 89%;
+    --popover: 219 31% 13%;
+    --popover-foreground: 42 33% 89%;
+    --primary: 45 79% 64%;
+    --primary-foreground: 220 35% 7%;
+    --secondary: 219 24% 20%;
+    --secondary-foreground: 42 33% 89%;
+    --muted: 219 24% 17%;
+    --muted-foreground: 218 13% 70%;
+    --accent: 219 24% 20%;
+    --accent-foreground: 42 33% 89%;
+    --destructive: 4 80% 62%;
     --destructive-foreground: 0 0% 100%;
+    --border: 219 24% 22%;
+    --input: 219 24% 22%;
+    --ring: 45 79% 64%;
+    --radius: 0.85rem;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 60%;
+    --font-display: 'Pirata One', serif;
+    --font-body: 'Alegreya Sans', system-ui, sans-serif;
 
-    --radius: 0.75rem;
-
-    /* Character accent colors */
-    --jinbe: 199 89% 48%;
-    --robin: 274 72% 33%;
-    --sanji: 48 96% 53%;
-    --nami: 25 95% 53%;
-    --luffy: 0 86% 59%;
-    --zoro: 138 56% 28%;
-    --chopper: 330 81% 60%;
-    --franky: 187 94% 43%;
-    --brook: 0 0% 15%;
-    --usopp: 35 80% 50%;
-
-    --font-display: 'Bangers', cursive;
-    --font-body: 'Outfit', sans-serif;
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 220 33% 9%;
+    --sidebar-foreground: 42 33% 89%;
+    --sidebar-primary: 45 79% 64%;
+    --sidebar-primary-foreground: 220 35% 7%;
+    --sidebar-accent: 219 24% 20%;
+    --sidebar-accent-foreground: 42 33% 89%;
+    --sidebar-border: 219 24% 22%;
+    --sidebar-ring: 45 79% 64%;
   }
 }
 
@@ -66,6 +46,7 @@
   * {
     @apply border-border;
   }
+  html { color-scheme: dark; }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
@@ -184,4 +165,29 @@
 
 .animate-wiggle-celebrate {
   animation: wiggle-celebrate 0.6s ease-in-out;
+}
+
+/* ── Aura do mar cobrando ─────────────────────────────── */
+.curse-fog {
+  background:
+    radial-gradient(ellipse 40% 60% at 20% 100%, rgba(70, 50, 95, 0.55), transparent 70%),
+    radial-gradient(ellipse 45% 70% at 70% 100%, rgba(40, 30, 60, 0.6), transparent 70%);
+  filter: blur(14px);
+  animation: curse-drift 18s ease-in-out infinite alternate;
+}
+.curse-sway { animation: curse-sway 7s ease-in-out infinite; }
+.curse-sway-r { animation: curse-sway 8.5s ease-in-out -2s infinite; }
+.curse-eyes { animation: curse-blink 7s ease-in-out infinite; }
+.tentacle-row { animation: tentacle-row 6s ease-in-out infinite; }
+@keyframes curse-drift { to { transform: translateX(12%); } }
+@keyframes curse-sway { 50% { translate: 6px -10px; } }
+@keyframes curse-blink { 0%, 40%, 100% { opacity: 0; } 50%, 85% { opacity: 1; } 88% { opacity: 0.1; } 92% { opacity: 1; } }
+@keyframes tentacle-row { 50% { transform: translateY(-2px) scaleY(1.08); } }
+@keyframes coin-drop {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), 120px) rotate(var(--rot)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curse-fog, .curse-sway, .curse-sway-r, .curse-eyes, .tentacle-row { animation: none; }
+  .curse-eyes { opacity: 1; }
 }

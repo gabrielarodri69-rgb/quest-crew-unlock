@@ -5,40 +5,11 @@ import { Camera, User, Mail, Lock, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "sonner";
 
-// One Piece character avatars
-import luffy from "@/assets/luffy.png";
-import zoro from "@/assets/zoro.png";
-import nami from "@/assets/nami.png";
-import sanji from "@/assets/sanji.png";
-import robin from "@/assets/robin.png";
-import chopper from "@/assets/chopper.png";
-import franky from "@/assets/franky.png";
-import brook from "@/assets/brook.png";
-import jinbe from "@/assets/jinbe.png";
-import usopp from "@/assets/usopp.png";
-import luffyGear5 from "@/assets/luffy-gear5.jpg";
-import namiPremium from "@/assets/nami-premium.jpg";
-
-const CHARACTER_AVATARS = [
-  { name: "Luffy", src: luffy },
-  { name: "Zoro", src: zoro },
-  { name: "Nami", src: nami },
-  { name: "Sanji", src: sanji },
-  { name: "Robin", src: robin },
-  { name: "Chopper", src: chopper },
-  { name: "Franky", src: franky },
-  { name: "Brook", src: brook },
-  { name: "Jinbe", src: jinbe },
-  { name: "Usopp", src: usopp },
-];
-
-const PREMIUM_AVATARS = [
-  { name: "Luffy Gear 5", src: luffyGear5 },
-  { name: "Nami Premium", src: namiPremium },
-];
+import CrewPortrait from "@/components/CrewPortrait";
+import ProfileAvatar, { parseAvatar } from "@/components/ProfileAvatar";
+import { CREW, CREW_IDS } from "@/data/crew";
 
 interface ProfileTabProps {
   profile: { full_name: string; objectives: string; avatar_url?: string | null; avatar_type?: string | null };
@@ -54,7 +25,7 @@ export default function ProfileTab({ profile, isPremium, onProfileUpdate }: Prof
   const [savingAvatar, setSavingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const currentAvatar = profile.avatar_url || luffy;
+  const current = parseAvatar(profile.avatar_url);
 
   const handleSaveName = async () => {
     if (!newName.trim()) return;
@@ -85,16 +56,16 @@ export default function ProfileTab({ profile, isPremium, onProfileUpdate }: Prof
     setSaving(false);
   };
 
-  const selectCharacterAvatar = async (avatarSrc: string) => {
+  const selectCharacterAvatar = async (value: string) => {
     setSavingAvatar(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setSavingAvatar(false); return; }
     const { error } = await supabase.from("profiles").update({ 
-      avatar_url: avatarSrc, 
-      avatar_type: "character" 
+      avatar_url: value,
+      avatar_type: "crew"
     }).eq("user_id", user.id);
     if (error) toast.error(error.message);
-    else { toast.success("Avatar atualizado! 🏴‍☠️"); onProfileUpdate(); }
+    else { toast.success("Tripulante de capa atualizado."); onProfileUpdate(); }
     setSavingAvatar(false);
   };
 
@@ -120,84 +91,80 @@ export default function ProfileTab({ profile, isPremium, onProfileUpdate }: Prof
   };
 
   return (
-    <div className="space-y-6">
-      {/* Current Avatar */}
-      <motion.div
-        className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-6 text-center"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <div className="relative inline-block">
-          <Avatar className="h-24 w-24 ring-4 ring-primary/30 mx-auto">
-            <AvatarImage src={currentAvatar} alt="Profile" />
-            <AvatarFallback className="text-2xl">{profile.full_name?.[0] || "?"}</AvatarFallback>
-          </Avatar>
+    <div className="grid gap-4">
+      {/* Avatar atual */}
+      <section className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-6 sm:flex-row sm:text-left">
+        <div className="relative">
+          <ProfileAvatar url={profile.avatar_url} size={112} />
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="absolute bottom-0 right-0 p-2 rounded-full bg-primary text-primary-foreground shadow-lg hover:scale-110 transition-transform"
+            aria-label="Enviar foto própria"
+            className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
           >
-            <Camera className="h-4 w-4" />
+            <Camera className="h-5 w-5" aria-hidden />
           </button>
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
         </div>
-        <p className="font-display text-xl tracking-wide text-foreground mt-3">{profile.full_name}</p>
-        {savingAvatar && <Loader2 className="h-4 w-4 animate-spin mx-auto mt-2 text-primary" />}
-      </motion.div>
-
-      {/* Character Avatars */}
-      <motion.div
-        className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        <p className="font-display text-sm tracking-wide text-foreground mb-3">🏴‍☠️ Ícones de Tripulação</p>
-        <div className="grid grid-cols-5 gap-3">
-          {CHARACTER_AVATARS.map((c) => (
-            <button
-              key={c.name}
-              onClick={() => selectCharacterAvatar(c.src)}
-              className="flex flex-col items-center gap-1 p-2 rounded-xl hover:bg-accent transition-colors"
-            >
-              <Avatar className="h-12 w-12 ring-2 ring-border hover:ring-primary transition-all">
-                <AvatarImage src={c.src} alt={c.name} />
-                <AvatarFallback>{c.name[0]}</AvatarFallback>
-              </Avatar>
-              <span className="text-[10px] text-muted-foreground">{c.name}</span>
-            </button>
-          ))}
+        <div className="text-center sm:text-left">
+          <p className="font-display text-4xl leading-none">{profile.full_name}</p>
+          <p className="mt-1 text-muted-foreground">
+            {"crew" in current ? `Tripulante de capa: ${CREW[current.crew].name}${current.legend ? " (lendário)" : ""}` : "Foto própria"}
+          </p>
+          {savingAvatar && <Loader2 className="mt-2 h-4 w-4 animate-spin text-primary" aria-label="Salvando" />}
         </div>
-      </motion.div>
+      </section>
 
-      {/* Premium Avatars */}
-      <motion.div
-        className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        style={isPremium ? { borderColor: "rgba(255,215,0,0.4)", boxShadow: "0 0 20px rgba(255,215,0,0.1)" } : {}}
-      >
-        <p className="font-display text-sm tracking-wide mb-3" style={{ color: isPremium ? "#FFD700" : undefined }}>
-          👑 Ícones Premium {!isPremium && <span className="text-xs text-muted-foreground">(complete todas as tarefas do mês)</span>}
+      {/* Tripulação */}
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <h3 className="mb-3 text-lg font-extrabold">Escolha seu tripulante de capa</h3>
+        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-11">
+          {CREW_IDS.map((id) => {
+            const on = "crew" in current && current.crew === id && !current.legend;
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => selectCharacterAvatar(`crew:${id}`)}
+                  aria-pressed={on}
+                  className={`flex w-full flex-col items-center gap-1 rounded-xl p-2 font-bold transition-colors ${on ? "bg-accent" : "hover:bg-accent"}`}
+                >
+                  <span className="overflow-hidden rounded-full border-2" style={{ borderColor: CREW[id].color }}>
+                    <CrewPortrait id={id} size={52} />
+                  </span>
+                  <span className="text-sm">{CREW[id].name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* Versões lendárias */}
+      <section className="rounded-2xl border bg-card p-4" style={{ borderColor: isPremium ? "rgba(236,201,90,.5)" : undefined }}>
+        <h3 className="text-lg font-extrabold" style={{ color: isPremium ? "#ecc95a" : undefined }}>Retratos lendários</h3>
+        <p className="mb-3 text-sm text-muted-foreground">
+          {isPremium ? "Mês inteiro cumprido. A tripulação comemora no seu perfil." : "Liberados quando você cumpre todas as tarefas do mês."}
         </p>
-        <div className="grid grid-cols-2 gap-3">
-          {PREMIUM_AVATARS.map((c) => (
-            <button
-              key={c.name}
-              onClick={() => isPremium && selectCharacterAvatar(c.src)}
-              disabled={!isPremium}
-              className={`flex flex-col items-center gap-1 p-3 rounded-xl transition-colors ${isPremium ? "hover:bg-accent cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
-            >
-              <Avatar className="h-16 w-16 ring-2" style={{ ["--tw-ring-color" as string]: isPremium ? "#FFD700" : undefined }}>
-                <AvatarImage src={c.src} alt={c.name} className={!isPremium ? "grayscale" : ""} />
-                <AvatarFallback>{c.name[0]}</AvatarFallback>
-              </Avatar>
-              <span className="text-xs text-muted-foreground">{c.name}</span>
-              {!isPremium && <span className="text-[10px]">🔒</span>}
-            </button>
+        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-11">
+          {CREW_IDS.map((id) => (
+            <li key={id}>
+              <button
+                type="button"
+                disabled={!isPremium}
+                onClick={() => selectCharacterAvatar(`crew:${id}:lenda`)}
+                aria-label={`${CREW[id].name} lendário${isPremium ? "" : ", bloqueado"}`}
+                className="flex w-full flex-col items-center gap-1 rounded-xl p-2 font-bold enabled:hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span className={`overflow-hidden rounded-full border-2 border-primary ${isPremium ? "" : "grayscale"}`}>
+                  <CrewPortrait id={id} mood={isPremium ? "week" : "idle"} size={52} />
+                </span>
+                <span className="text-sm">{isPremium ? CREW[id].name : "🔒"}</span>
+              </button>
+            </li>
           ))}
-        </div>
-      </motion.div>
+        </ul>
+      </section>
 
       {/* Change Name */}
       <motion.div

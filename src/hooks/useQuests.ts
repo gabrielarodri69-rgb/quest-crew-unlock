@@ -26,6 +26,7 @@ interface QuestRow {
 }
 
 const DEFAULT_COLOR = "hsl(199 89% 48%)";
+// Nome da chave usada pela versão antiga do app; só serve para importar quests antigas
 const OLD_CUSTOM_KEY = "onepiece-custom-quests";
 
 // "Hoje" no fuso da pessoa. toISOString() usa o horário de Londres (UTC)
