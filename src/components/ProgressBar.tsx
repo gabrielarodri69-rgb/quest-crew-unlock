@@ -1,14 +1,15 @@
-import { quests } from "@/data/quests";
+import { type Quest } from "@/data/quests";
 import { Shell } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface ProgressBarProps {
   completed: Set<string>;
+  quests: Quest[];
   customTotal?: number;
   customDone?: number;
 }
 
-export default function ProgressBar({ completed, customTotal = 0, customDone = 0 }: ProgressBarProps) {
+export default function ProgressBar({ completed, quests, customTotal = 0, customDone = 0 }: ProgressBarProps) {
   const questsDone = quests.filter((q) => completed.has(q.id)).length;
   const total = quests.length + customTotal;
   const done = questsDone + customDone;

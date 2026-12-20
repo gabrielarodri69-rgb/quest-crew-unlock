@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from "react";
-import { quests } from "@/data/quests";
-import { useQuestProgress } from "@/hooks/useQuestProgress";
-import { useCustomQuests } from "@/hooks/useCustomQuests";
+import { Link, useNavigate } from "react-router-dom";
+import { quests as defaultQuests } from "@/data/quests";
+import { useQuests } from "@/hooks/useQuests";
 import QuestCard from "@/components/QuestCard";
 import CustomQuestCard from "@/components/CustomQuestCard";
 import CrewGallery from "@/components/CrewGallery";
@@ -11,33 +11,43 @@ import OceanBackground from "@/components/OceanBackground";
 import AudioControl from "@/components/AudioControl";
 import AddQuestDialog from "@/components/AddQuestDialog";
 import CompletionCloud from "@/components/CompletionCloud";
-import { Anchor } from "lucide-react";
+import { Anchor, ArrowLeft, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 export default function Index() {
-  const { completed, toggleQuest } = useQuestProgress();
-  const { customQuests, completedCustom, addQuest, removeQuest, toggleCustom } =
-    useCustomQuests();
+  const navigate = useNavigate();
+  const { quests: allQuests, loading, userId, addQuest, removeQuest, toggleQuest } = useQuests();
+
+  // Junta o texto editado pela pessoa com as cores e imagens que vêm do código
+  const quests = defaultQuests.flatMap((base) => {
+    const mine = allQuests.find((q) => q.id === base.id);
+    return mine ? [{ ...base, title: mine.title, description: mine.description }] : [];
+  });
+  const customQuests = allQuests.filter((q) => !q.isDefault);
+  const completed = new Set(allQuests.filter((q) => q.done).map((q) => q.id));
+
+  useEffect(() => {
+    if (!loading && !userId) navigate("/register");
+  }, [loading, userId, navigate]);
+
   const { particles, emitSplash, emitBubbles } = useParticleEmitter();
   const { playComplete, playUncheck, playVictory } = useSoundEffects();
 
-  const allQuestsDone = quests.every((q) => completed.has(q.id));
-  const allCustomDone =
-    customQuests.length === 0 || customQuests.every((q) => completedCustom.has(q.id));
-  const allDone = allQuestsDone && allCustomDone;
+  const allDone = allQuests.length > 0 && allQuests.every((q) => q.done);
 
-  const prevAllDone = useRef(false);
+  const prevAllDone = useRef<boolean | null>(null);
   const [showCloud, setShowCloud] = useState(false);
 
   useEffect(() => {
-    if (allDone && !prevAllDone.current) {
+    if (loading) return;
+    if (allDone && prevAllDone.current === false) {
       emitBubbles();
       playVictory();
       setShowCloud(true);
     }
     prevAllDone.current = allDone;
-  }, [allDone, emitBubbles]);
+  }, [allDone, loading, emitBubbles, playVictory]);
 
   const handleToggle = (questId: string, e: React.MouseEvent) => {
     const wasCompleted = completed.has(questId);
@@ -50,23 +60,21 @@ export default function Index() {
     }
   };
 
-  const handleCustomToggle = (questId: string, e: React.MouseEvent) => {
-    const wasCompleted = completedCustom.has(questId);
-    toggleCustom(questId);
-    if (!wasCompleted) {
-      emitSplash(e.clientX, e.clientY);
-      playComplete();
-    } else {
-      playUncheck();
-    }
-  };
+  if (loading || !userId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <OceanBackground />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen relative">
       <OceanBackground />
       <ParticleEffects particles={particles} />
       <AudioControl />
-      <AddQuestDialog onAdd={addQuest} />
+      <AddQuestDialog onAdd={(q) => addQuest(q.title, "", q.color)} />
       <CompletionCloud visible={showCloud} onClose={() => setShowCloud(false)} />
 
       {/* Header */}
@@ -78,6 +86,9 @@ export default function Index() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
+            <Link to="/dashboard" aria-label="Voltar ao painel">
+              <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+            </Link>
             <Anchor className="h-6 w-6 text-primary" />
             <h1 className="font-display text-2xl md:text-3xl tracking-wider text-foreground">
               Grand Line Daily Quest
@@ -85,15 +96,16 @@ export default function Index() {
           </motion.div>
           <ProgressBar
             completed={completed}
+            quests={quests}
             customTotal={customQuests.length}
-            customDone={customQuests.filter((q) => completedCustom.has(q.id)).length}
+            customDone={customQuests.filter((q) => completed.has(q.id)).length}
           />
         </div>
       </header>
 
       {/* Crew Gallery */}
       <section className="relative z-[1] mx-auto max-w-2xl px-4 pt-6">
-        <CrewGallery completed={completed} />
+        <CrewGallery completed={completed} quests={quests} />
       </section>
 
       {/* All Done Banner */}
@@ -148,8 +160,8 @@ export default function Index() {
               >
                 <CustomQuestCard
                   quest={quest}
-                  isCompleted={completedCustom.has(quest.id)}
-                  onToggle={(e) => handleCustomToggle(quest.id, e)}
+                  isCompleted={completed.has(quest.id)}
+                  onToggle={(e) => handleToggle(quest.id, e)}
                   onDelete={() => removeQuest(quest.id)}
                 />
               </motion.div>

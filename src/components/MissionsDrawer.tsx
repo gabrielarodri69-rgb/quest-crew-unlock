@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,22 +9,11 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Plus, Trash2, Edit3, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import ConfettiEffect from "@/components/ConfettiEffect";
-import { quests } from "@/data/quests";
+import { useQuests } from "@/hooks/useQuests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import CompletionTags from "@/components/CompletionTags";
-import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
 import luffy from "@/assets/luffy.png";
 import zoro from "@/assets/zoro.png";
-
-interface MissionItem {
-  id: string;
-  title: string;
-  description: string;
-  character: string;
-  image: string;
-  done: boolean;
-}
 
 const CHARACTER_ICONS: Record<string, string> = {
   Jinbe: "🌊",
@@ -39,16 +29,7 @@ const CHARACTER_ICONS: Record<string, string> = {
 };
 
 export default function MissionsDrawer() {
-  const [missions, setMissions] = useState<MissionItem[]>(
-    quests.map((q) => ({
-      id: q.id,
-      title: q.title,
-      description: q.description,
-      character: q.character,
-      image: q.image,
-      done: false,
-    }))
-  );
+  const { quests: missions, loading, addQuest, editQuest, removeQuest, toggleQuest } = useQuests();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
@@ -57,129 +38,53 @@ export default function MissionsDrawer() {
   const [showAdd, setShowAdd] = useState(false);
   const [tagInfo, setTagInfo] = useState({ show: false, x: 0, y: 0 });
   const [showConfetti, setShowConfetti] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const tagCounter = useRef(0);
   const { playComplete, playUncheck } = useSoundEffects();
 
   const cyan = "#00FFFF";
   const doneCount = missions.filter((m) => m.done).length;
   const allDone = missions.length > 0 && doneCount === missions.length;
 
-  // Load quest progress from DB
+  // Confete só quando a pessoa termina agora, não ao abrir a página já completa
+  const prevAllDone = useRef<boolean | null>(null);
   useEffect(() => {
-    const loadProgress = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoaded(true); return; }
-      const todayStr = format(new Date(), "yyyy-MM-dd");
-      const { data } = await supabase
-        .from("quest_progress")
-        .select("quest_id")
-        .eq("user_id", user.id)
-        .eq("completed_date", todayStr);
-      if (data) {
-        const completedIds = new Set(data.map((r: any) => r.quest_id));
-        setMissions((prev) => prev.map((m) => ({ ...m, done: completedIds.has(m.id) })));
-      }
-      setLoaded(true);
-    };
-    loadProgress();
-  }, []);
-
-  const prevAllDone = useRef(false);
-  useEffect(() => {
-    if (allDone && !prevAllDone.current && loaded) {
+    if (loading) return;
+    if (allDone && prevAllDone.current === false) {
       setShowConfetti(false);
       setTimeout(() => setShowConfetti(true), 50);
     }
     prevAllDone.current = allDone;
-  }, [allDone, loaded]);
+  }, [allDone, loading]);
   const progressPct = missions.length > 0 ? Math.round((doneCount / missions.length) * 100) : 0;
 
-  const logActivity = async (questTitle: string, questId: string) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: profile } = await supabase.from("profiles").select("full_name").eq("user_id", user.id).single();
-    const userName = profile?.full_name || "Tripulante";
-    await supabase.from("activity_log").insert({
-      user_id: user.id,
-      user_name: userName,
-      action_type: "quest_completed",
-      message: `Missão Cumprida, Capitão! Quest "${questTitle}" concluída.`,
-      quest_id: questId,
-    });
+  const toggleDone = (id: string, wasDone: boolean, e: React.MouseEvent) => {
+    const { clientX: x, clientY: y } = e;
+    if (wasDone) {
+      playUncheck();
+    } else {
+      playComplete();
+      setTagInfo({ show: false, x: 0, y: 0 });
+      setTimeout(() => setTagInfo({ show: true, x, y }), 10);
+    }
+    toggleQuest(id);
   };
 
-  const toggleDone = useCallback(
-    async (id: string, e: React.MouseEvent) => {
-      const mission = missions.find((m) => m.id === id);
-      if (!mission) return;
-      const newDone = !mission.done;
-
-      setMissions((prev) =>
-        prev.map((m) => {
-          if (m.id !== id) return m;
-          const next = { ...m, done: newDone };
-          if (next.done) {
-            playComplete();
-            tagCounter.current += 1;
-            setTagInfo({ show: false, x: 0, y: 0 });
-            setTimeout(() => setTagInfo({ show: true, x: e.clientX, y: e.clientY }), 10);
-          } else {
-            playUncheck();
-          }
-          return next;
-        })
-      );
-
-      // Persist to DB
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const todayStr = format(new Date(), "yyyy-MM-dd");
-
-      if (newDone) {
-        await supabase.from("quest_progress").insert({
-          user_id: user.id,
-          quest_id: id,
-          completed_date: todayStr,
-        });
-        logActivity(mission.title, id);
-      } else {
-        await supabase.from("quest_progress")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("quest_id", id)
-          .eq("completed_date", todayStr);
-      }
-    },
-    [missions, playComplete, playUncheck]
-  );
-
-  const startEdit = (m: MissionItem) => {
+  const startEdit = (m: { id: string; title: string; description: string }) => {
     setEditingId(m.id);
     setEditTitle(m.title);
     setEditDesc(m.description);
   };
 
-  const saveEdit = () => {
-    setMissions((prev) =>
-      prev.map((m) => (m.id === editingId ? { ...m, title: editTitle, description: editDesc } : m))
-    );
-    setEditingId(null);
+  const saveEdit = async () => {
+    if (!editingId || !editTitle.trim()) return;
+    if (await editQuest(editingId, editTitle, editDesc)) setEditingId(null);
   };
 
-  const addMission = () => {
+  const addMission = async () => {
     if (!newTitle.trim()) return;
-    setMissions((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), title: newTitle, description: newDesc, character: "Luffy", image: luffy, done: false },
-    ]);
+    if (!(await addQuest(newTitle, newDesc))) return; // falhou: mantém o texto digitado
     setNewTitle("");
     setNewDesc("");
     setShowAdd(false);
-  };
-
-  const removeMission = (id: string) => {
-    setMissions((prev) => prev.filter((m) => m.id !== id));
   };
 
   return (
@@ -268,8 +173,8 @@ export default function MissionsDrawer() {
                 >
                   {editingId === m.id ? (
                     <div className="space-y-2">
-                      <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="text-sm bg-transparent text-white" style={{ borderColor: `${cyan}40` }} />
-                      <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className="text-xs min-h-[50px] bg-transparent text-white" style={{ borderColor: `${cyan}40` }} />
+                      <Input maxLength={120} value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="text-sm bg-transparent text-white" style={{ borderColor: `${cyan}40` }} />
+                      <Textarea maxLength={500} value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className="text-xs min-h-[50px] bg-transparent text-white" style={{ borderColor: `${cyan}40` }} />
                       <Button size="sm" onClick={saveEdit} className="w-full" style={{ backgroundColor: cyan, color: "#0a1932" }}>
                         <Check className="h-3 w-3 mr-1" /> Salvar
                       </Button>
@@ -279,8 +184,8 @@ export default function MissionsDrawer() {
                       <div className="pt-0.5">
                         <Checkbox
                           checked={m.done}
-                          onCheckedChange={() => {}}
-                          onClick={(e) => toggleDone(m.id, e)}
+                          aria-label={`Concluir ${m.title}`}
+                          onClick={(e) => toggleDone(m.id, m.done, e)}
                           className="border-2"
                           style={{
                             borderColor: m.done ? cyan : `${cyan}60`,
@@ -303,10 +208,10 @@ export default function MissionsDrawer() {
                         <p className="text-[10px] mt-1 font-display tracking-wide" style={{ color: `${cyan}80` }}>{m.character}</p>
                       </div>
                       <div className="flex flex-col gap-0.5">
-                        <button onClick={() => startEdit(m)} className="p-1.5 rounded-lg transition-colors hover:bg-white/10">
+                        <button aria-label={`Editar ${m.title}`} onClick={() => startEdit(m)} className="p-1.5 rounded-lg transition-colors hover:bg-white/10">
                           <Edit3 className="h-3.5 w-3.5" style={{ color: cyan }} />
                         </button>
-                        <button onClick={() => removeMission(m.id)} className="p-1.5 rounded-lg transition-colors hover:bg-red-500/20">
+                        <button aria-label={`Excluir ${m.title}`} onClick={() => removeQuest(m.id)} className="p-1.5 rounded-lg transition-colors hover:bg-red-500/20">
                           <Trash2 className="h-3.5 w-3.5 text-red-400" />
                         </button>
                       </div>
@@ -323,8 +228,8 @@ export default function MissionsDrawer() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Título da quest" className="text-sm bg-transparent text-white placeholder:text-white/40" style={{ borderColor: `${cyan}30` }} />
-                <Textarea value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Descrição" className="text-xs min-h-[50px] bg-transparent text-white placeholder:text-white/40" style={{ borderColor: `${cyan}30` }} />
+                <Input maxLength={120} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Título da quest" className="text-sm bg-transparent text-white placeholder:text-white/40" style={{ borderColor: `${cyan}30` }} />
+                <Textarea maxLength={500} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Descrição" className="text-xs min-h-[50px] bg-transparent text-white placeholder:text-white/40" style={{ borderColor: `${cyan}30` }} />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={addMission} className="flex-1" disabled={!newTitle.trim()} style={{ backgroundColor: cyan, color: "#0a1932" }}>
                     <Plus className="h-3 w-3 mr-1" /> Adicionar
@@ -339,6 +244,9 @@ export default function MissionsDrawer() {
                 <Plus className="h-4 w-4 mr-1" /> Nova Quest
               </Button>
             )}
+            <Link to="/quests" className="block text-center text-sm underline pt-1" style={{ color: cyan }}>
+              Ver em tela cheia
+            </Link>
           </div>
         </SheetContent>
       </Sheet>

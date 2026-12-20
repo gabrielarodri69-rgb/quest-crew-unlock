@@ -84,6 +84,7 @@ export default function AddQuestDialog({ onAdd }: AddQuestDialogProps) {
                 id="custom-quest-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                maxLength={120}
                 placeholder="Nome da tarefa..."
                 aria-label="Nome da tarefa"
                 className="mb-4 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"

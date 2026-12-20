@@ -1,8 +1,9 @@
-import { quests, bonusCharacter } from "@/data/quests";
+import { bonusCharacter, type Quest } from "@/data/quests";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface CrewGalleryProps {
   completed: Set<string>;
+  quests: Quest[];
 }
 
 const glowColors: Record<string, string> = {
@@ -18,7 +19,7 @@ const glowColors: Record<string, string> = {
   "--usopp": "hsl(35 80% 50% / 0.4)",
 };
 
-export default function CrewGallery({ completed }: CrewGalleryProps) {
+export default function CrewGallery({ completed, quests }: CrewGalleryProps) {
   const allDone = quests.every((q) => completed.has(q.id));
 
   return (

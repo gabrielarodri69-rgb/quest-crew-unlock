@@ -191,6 +191,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_quests: {
+        Row: {
+          color: string | null
+          created_at: string
+          description: string
+          is_hidden: boolean
+          quest_key: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          description?: string
+          is_hidden?: boolean
+          quest_key: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          description?: string
+          is_hidden?: boolean
+          quest_key?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
