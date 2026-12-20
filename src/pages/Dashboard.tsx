@@ -129,6 +129,7 @@ export default function Dashboard() {
   const [showVictoryCard, setShowVictoryCard] = useState(false);
   const tagCounter = useRef(0);
   const notifiedToday = useRef(false);
+  const savingTrophy = useRef(false);
 
   const { checkPendingTasks, requestPermission } = useNotifications();
 
@@ -155,13 +156,19 @@ export default function Dashboard() {
     if (weekTasks.length === 0) return;
     const allDone = weekTasks.every((t) => t.is_completed);
     if (!allDone) return;
+    // Ao trocar de semana, a lista antiga ainda está na tela por um instante.
+    // Sem esta checagem, o troféu iria para a semana errada.
+    const start = format(currentWeekStart, "yyyy-MM-dd");
+    const end = format(endOfWeek(currentWeekStart, { weekStartsOn: 1 }), "yyyy-MM-dd");
+    if (!weekTasks.every((t) => t.scheduled_date >= start && t.scheduled_date <= end)) return;
     const existing = achievements.find(
       (a) => a.achievement_type === "weekly_trophy" && a.week_number === wn && a.year === yr
     );
-    if (existing) return;
+    if (existing || savingTrophy.current) return;
+    savingTrophy.current = true;
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from("achievements").insert({
+    if (!user) { savingTrophy.current = false; return; }
+    const { data: trophy, error } = await supabase.from("achievements").insert({
       user_id: user.id,
       title: `Semana ${wn} Completa!`,
       description: "Todas as tarefas da semana concluídas",
@@ -170,14 +177,21 @@ export default function Dashboard() {
       week_number: wn,
       month: new Date().getMonth() + 1,
       year: yr,
-    });
-    if (!error) {
+    }).select().single();
+    savingTrophy.current = false;
+    if (error) {
+      console.error("Erro ao salvar troféu:", error);
+      toast.error("Não foi possível salvar seu troféu. Tente recarregar a página.");
+      return;
+    }
+    if (trophy) {
+      setAchievements((prev) => [trophy, ...prev]);
       toast.success("🏆 Troféu desbloqueado! Semana completa!");
       setShowConfetti(true);
       setShowVictoryCard(true);
       setTimeout(() => setShowConfetti(false), 4000);
     }
-  }, [achievements]);
+  }, [achievements, currentWeekStart]);
 
   const fetchData = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
