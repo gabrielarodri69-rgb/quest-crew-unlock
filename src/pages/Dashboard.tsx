@@ -26,6 +26,8 @@ import { toast } from "sonner";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { CURSE_NAMES, useVoyage } from "@/hooks/useVoyage";
+import GrinningSkeletons from "@/components/GrinningSkeletons";
+import SoulChests from "@/components/SoulChests";
 import { CREW, crewFor } from "@/data/crew";
 import { format, startOfWeek, endOfWeek, addWeeks, eachDayOfInterval, isSameDay, getWeek, getYear, isBefore, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -66,9 +68,20 @@ interface Profile {
 const CURSE_TEXT = [
   "Nenhuma dívida com o mar neste mês. Continue assim.",
   "O mar está anotando os dias que você deixou passar.",
-  "Os tentáculos já sobem pelo casco. Ainda dá para virar o mês.",
-  "O mar cobra cada dia perdido, e a tripulação sente.",
+  "A tripulação sente algo subindo do fundo. Ainda dá para virar o mês.",
+  "Você nos condenou. A tripulação virou alma do mar, e os esqueletos estão rindo.",
 ];
+
+/** Texto da saudação conforme o humor da tripulação */
+function moodText(level: number, crew: ReturnType<typeof useVoyage>["crew"]) {
+  if (crew.mood === "angry") {
+    return crew.relapse
+      ? "Resgatamos a tripulação do fundo do mar e você vacilou de novo. Eles estão furiosos com o marujo."
+      : "Ficou tarefa para trás nos últimos dias. A tripulação reparou, e não gostou.";
+  }
+  if (crew.recentlyRedeemed) return "A maldição foi quebrada. As almas voltaram ao corpo. Não deixe o mar levá-las de novo.";
+  return CURSE_TEXT[level];
+}
 
 function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -397,7 +410,7 @@ export default function Dashboard() {
   };
 
   return (
-    <AppShell curse={voyage.level}>
+    <AppShell curse={voyage.level} crew={voyage.crew}>
       <CompletionTags show={tagInfo.show} x={tagInfo.x} y={tagInfo.y} />
       <ConfettiEffect active={showConfetti} />
       <AnimatePresence>
@@ -407,17 +420,20 @@ export default function Dashboard() {
       </AnimatePresence>
 
       {/* Saudação e o humor do mar */}
-      <section className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4" aria-live="polite">
+      <section className="relative flex items-center gap-4 rounded-2xl border border-border bg-card p-4" aria-live="polite">
+        <GrinningSkeletons />
         <ProfileAvatar url={profile?.avatar_url} size={60} />
         <div className="min-w-0">
           <p className="text-sm font-extrabold uppercase text-muted-foreground">{greet}, {profile?.full_name?.split(" ")[0] || "tripulante"}</p>
           <p className="font-display text-3xl leading-tight" style={{ color: ["#ecc95a", "#b9a6d6", "#9b7fc4", "#ff6b6b"][voyage.level] }}>{CURSE_NAMES[voyage.level]}</p>
           <p className="text-muted-foreground">
-            {CURSE_TEXT[voyage.level]}
+            {moodText(voyage.level, voyage.crew)}
             {curse.failed > 0 && ` ${curse.failed} ${curse.failed > 1 ? "dias perdidos" : "dia perdido"} em ${format(new Date(), "MMMM", { locale: ptBR })}.`}
           </p>
         </div>
       </section>
+
+      {aba !== "perfil" && aba !== "diario" && <SoulChests />}
 
       <AnimatePresence mode="wait">
         <motion.div key={aba} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
@@ -469,7 +485,8 @@ export default function Dashboard() {
                   const isToday = isSameDay(day, new Date());
                   const stat = voyage.day(day);
                   return (
-                    <section key={day.toISOString()} className={`min-w-0 rounded-2xl border bg-card p-3 sm:p-4 ${isToday ? "border-primary" : "border-border"}`}>
+                    <section key={day.toISOString()} className={`relative min-w-0 rounded-2xl border bg-card p-3 sm:p-4 ${isToday ? "border-primary" : "border-border"}`}>
+                      <GrinningSkeletons flip={day.getDay() % 2 === 0} />
                       <div className="mb-2 flex items-center justify-between gap-2 px-1">
                         <h3 className={`font-extrabold capitalize ${isToday ? "text-primary" : ""}`}>
                           {format(day, "EEEE, d", { locale: ptBR })}{isToday && " · hoje"}

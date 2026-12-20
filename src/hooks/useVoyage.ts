@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { addDays, eachDayOfInterval, endOfMonth, format, startOfDay, startOfMonth, subYears } from "date-fns";
+import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfMonth, format, startOfDay, startOfMonth, subDays, subYears } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
+import { SOUL_CHESTS } from "@/data/crew";
+import type { CrewState, Mood } from "@/lib/crewMood";
 
 /**
  * "Diário da travessia": mede, dia a dia, se a pessoa cumpriu o combinado.
@@ -46,7 +48,8 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 
 function levelFor(elapsed: number, failed: number, cursedWeeks: number): CurseLevel {
   if (elapsed === 0) return 0;
-  const ratio = failed / elapsed;
+  // mede sobre pelo menos uma semana, para um único dia ruim no começo não virar 100% de falha
+  const ratio = failed / Math.max(elapsed, 7);
   let level: number = ratio < 0.15 ? 0 : ratio < 0.35 ? 1 : ratio < 0.6 ? 2 : 3;
   if (cursedWeeks > 0) level += 1;
   return Math.min(3, level) as CurseLevel;
@@ -126,27 +129,66 @@ export function useVoyage() {
     return out;
   }, [byDay, start, today]);
 
+  /**
+   * Semana perfeita: 7 dias seguidos com tudo concluído.
+   * Hoje entra na conta assim que estiver completo (o dia ainda não acabou, então não quebra a sequência).
+   * Quando a sequência chega a 7, a dívida com o mar é perdoada: os dias perdidos
+   * antes dela continuam marcados no calendário, mas param de alimentar a maldição.
+   */
+  const { redeemedAt, run } = useMemo(() => {
+    let r = 0;
+    let at: string | null = null;
+    if (!start) return { redeemedAt: at, run: r };
+    for (let d = start; d <= today; d = addDays(d, 1)) {
+      const k = key(d);
+      const s = byDay.get(k);
+      const perfect = !!s && (s.tasks > 0 ? s.tasksDone === s.tasks : s.quests > 0);
+      if (perfect) {
+        r++;
+        if (r >= 7) at = k;
+      } else if (d < today) r = 0;
+    }
+    return { redeemedAt: at, run: r };
+  }, [byDay, start, today]);
+
   const isDead = useCallback((d: Date) => {
     const k = key(d);
     return streaks.some((s) => k >= s.from && k <= s.to);
   }, [streaks]);
 
-  const month = useCallback((year: number, m: number): MonthStat => {
+  /** forgiven: ignora o que veio antes da última semana perfeita (usado para o nível da maldição) */
+  const month = useCallback((year: number, m: number, forgiven = false): MonthStat => {
     const first = new Date(year, m - 1, 1);
-    const days = eachDayOfInterval({ start: first, end: endOfMonth(first) }).map(day).filter((d) => d.success !== null);
+    const cut = forgiven && redeemedAt ? redeemedAt : "";
+    const days = eachDayOfInterval({ start: first, end: endOfMonth(first) }).map(day).filter((d) => d.success !== null && d.date > cut);
     const a = key(first), b = key(endOfMonth(first));
-    const cursedWeeks = streaks.filter((s) => s.to >= a && s.from <= b).length;
+    const cursedWeeks = streaks.filter((s) => s.to >= a && s.from <= b && s.to > cut).length;
     const failed = days.filter((d) => d.failed).length;
     const success = days.length ? Math.round(days.reduce((a, d) => a + (d.success ?? 0), 0) / days.length) : null;
     return { year, month: m, elapsed: days.length, failed, cursedWeeks, success, level: levelFor(days.length, failed, cursedWeeks) };
-  }, [day, streaks]);
+  }, [day, streaks, redeemedAt]);
 
   const now = new Date();
-  const thisMonth = month(now.getFullYear(), now.getMonth() + 1);
+  const thisMonth = month(now.getFullYear(), now.getMonth() + 1, true);
+  // O mapa do ano mostra a história inteira; o nível só conta o que ainda não foi perdoado
   const yearMonths = Array.from({ length: 12 }, (_, i) => month(now.getFullYear(), i + 1));
   const cursedMonths = yearMonths.filter((m) => m.month < now.getMonth() + 1 && m.level >= 2).length;
+  const owedMonths = Array.from({ length: now.getMonth() }, (_, i) => month(now.getFullYear(), i + 1, true)).filter((m) => m.level >= 2).length;
   // O ano também pesa: três meses perdidos já escurecem o mar de vez
-  const level = Math.min(3, Math.max(thisMonth.level, cursedMonths >= 6 ? 3 : cursedMonths >= 3 ? 2 : 0)) as CurseLevel;
+  const level = Math.min(3, Math.max(thisMonth.level, owedMonths >= 6 ? 3 : owedMonths >= 3 ? 2 : 0)) as CurseLevel;
 
-  return { loaded, day, isDead, month, thisMonth, yearMonths, cursedMonths, level, refresh };
+  // Vacilou nos últimos 3 dias (depois do último perdão)?
+  const recentFails = [1, 2, 3].map((n) => day(subDays(today, n))).filter((d) => d.failed && (!redeemedAt || d.date > redeemedAt)).length;
+  const mood: Mood = level === 3 ? "ghost" : level === 2 ? "worried" : recentFails > 0 ? "angry" : "calm";
+  const chests = mood === "ghost" ? Math.min(run, 6) : 0;
+  const crew: CrewState = {
+    mood,
+    chests,
+    freed: SOUL_CHESTS.slice(0, chests).flat(),
+    redeemedAt,
+    recentlyRedeemed: !!redeemedAt && mood === "calm" && differenceInCalendarDays(today, new Date(redeemedAt + "T00:00:00")) <= 7,
+    relapse: !!redeemedAt && recentFails > 0,
+  };
+
+  return { loaded, day, isDead, month, thisMonth, yearMonths, cursedMonths, level, crew, refresh };
 }

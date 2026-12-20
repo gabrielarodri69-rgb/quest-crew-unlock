@@ -5,7 +5,10 @@ import { ptBR } from "date-fns/locale";
 import { Anchor, Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useQuests, type UserQuest } from "@/hooks/useQuests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { CREW } from "@/data/crew";
+import { CREW, lineFor } from "@/data/crew";
+import { useCrewMood } from "@/lib/crewMood";
+import GrinningSkeletons from "@/components/GrinningSkeletons";
+import SoulChests from "@/components/SoulChests";
 import CrewPortrait from "@/components/CrewPortrait";
 import AppShell from "@/components/AppShell";
 import CompletionTags from "@/components/CompletionTags";
@@ -17,14 +20,17 @@ const LINE = "#2a3344";
 const MUTED = "#a7afbd";
 const GOLD = "#ecc95a";
 
-function QuestRow({ quest, onToggle, onDelete }: { quest: UserQuest; onToggle: (e: React.MouseEvent) => void; onDelete?: () => void }) {
+function QuestRow({ quest, onToggle, onDelete, flip }: { quest: UserQuest; onToggle: (e: React.MouseEvent) => void; onDelete?: () => void; flip?: boolean }) {
   const member = quest.crew ? CREW[quest.crew] : null;
+  const feel = useCrewMood(quest.crew);
+  const say = member && quest.crew ? lineFor(quest.crew, feel) : "";
   const color = member?.color ?? quest.color ?? GOLD;
   return (
     <li
-      className="flex items-center gap-3 rounded-2xl p-3 transition-colors"
+      className="relative flex items-center gap-3 rounded-2xl p-3 transition-colors"
       style={{ background: quest.done ? "#141b27" : CARD }}
     >
+      <GrinningSkeletons small flip={flip} />
       {quest.crew ? (
         <div className="shrink-0 overflow-hidden rounded-full border-2" style={{ borderColor: color }}>
           <CrewPortrait id={quest.crew} mood={quest.done ? "done" : "idle"} size={56} />
@@ -39,8 +45,8 @@ function QuestRow({ quest, onToggle, onDelete }: { quest: UserQuest; onToggle: (
           {[quest.time, member?.name ?? "Sua quest"].filter(Boolean).join(" · ")}
         </p>
         <p className={`text-[17px] font-bold leading-tight ${quest.done ? "line-through opacity-80" : ""}`}>{quest.title}</p>
-        <p className={`text-sm leading-snug ${quest.done && member ? "italic" : ""}`} style={{ color: MUTED }}>
-          {quest.done && member ? `“${member.line}”` : member ? `${member.name}, ${member.role.toLowerCase()}` : quest.description || "Criada por você"}
+        <p className={`text-sm leading-snug ${member && (quest.done || feel !== "calm") ? "italic" : ""}`} style={{ color: MUTED }}>
+          {member && (quest.done || feel !== "calm") ? `“${say}”` : member ? `${member.name}, ${member.role.toLowerCase()}` : quest.description || "Criada por você"}
         </p>
       </div>
       {onDelete && (
@@ -101,7 +107,7 @@ export default function Index() {
       setTag({ show: false, x: 0, y: 0 });
       setTimeout(() => setTag({ show: true, x: r.left + r.width / 2, y: r.top }), 10);
     }
-    toggleQuest(q.id);
+    Promise.resolve(toggleQuest(q.id)).then(() => voyage.refresh());
   };
 
   const submitNew = async (e: React.FormEvent) => {
@@ -124,7 +130,7 @@ export default function Index() {
   const today = format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR });
 
   return (
-    <AppShell curse={voyage.level}>
+    <AppShell curse={voyage.level} crew={voyage.crew}>
       <CompletionTags show={tag.show} x={tag.x} y={tag.y} />
       <div>
         <header className="flex items-center gap-3 pb-2">
@@ -134,7 +140,10 @@ export default function Index() {
           </div>
         </header>
 
-        <section className="mt-3 rounded-[18px] border p-4" style={{ background: CARD, borderColor: LINE }} aria-live="polite">
+        <SoulChests />
+
+        <section className="relative mt-3 rounded-[18px] border p-4" style={{ background: CARD, borderColor: LINE }} aria-live="polite">
+          <GrinningSkeletons />
           <div className="flex items-baseline justify-between">
             <p className="font-extrabold">{allDone ? "O mar foi lembrado do seu lugar." : "Rota do dia"}</p>
             <p className="font-extrabold" style={{ color: GOLD }}>{doneCount} de {quests.length}</p>
@@ -158,7 +167,7 @@ export default function Index() {
         </div>
         <ul className="grid gap-2 md:grid-cols-2">
           {crewQuests.map((q) => (
-            <QuestRow key={q.id} quest={q} onToggle={(e) => handleToggle(q, e)} />
+            <QuestRow key={q.id} quest={q} flip={crewQuests.indexOf(q) % 2 === 1} onToggle={(e) => handleToggle(q, e)} />
           ))}
         </ul>
 

@@ -47,7 +47,7 @@ export default function VictoryCard({ userName, weekNumber, onClose }: VictoryCa
           <div className="flex justify-center">
             {trio.map((id, i) => (
               <div key={id} className={`overflow-hidden rounded-full border-4 border-card ${i === 1 ? "z-[1] -mx-3 -mt-2" : "mt-4"}`}>
-                <CrewPortrait id={id} mood="week" size={i === 1 ? 120 : 92} />
+                <CrewPortrait id={id} mood="week" feeling="calm" size={i === 1 ? 120 : 92} />
               </div>
             ))}
           </div>

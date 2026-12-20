@@ -1,10 +1,10 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import PirateCoin from "@/components/PirateCoin";
-import { CREW } from "@/data/crew";
+import { CREW, CREW_IDS, lineFor } from "@/data/crew";
+import { moodOf, useCrewState } from "@/lib/crewMood";
 
-// Uma fala da tripulação e um punhado de moedas saindo do ponto do clique
-const LINES = Object.values(CREW).map((c) => `${c.name}: “${c.line}”`);
+// Uma fala da tripulação (no humor do mar) e um punhado de moedas saindo do ponto do clique
 
 interface CompletionTagsProps {
   show: boolean;
@@ -20,13 +20,17 @@ interface Burst {
 
 export default function CompletionTags({ show, x, y }: CompletionTagsProps) {
   const [burst, setBurst] = useState<Burst | null>(null);
+  const crewState = useCrewState();
 
   useEffect(() => {
     if (!show) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setBurst({
       id: Date.now(),
-      text: LINES[Math.floor(Math.random() * LINES.length)],
+      text: (() => {
+        const id = CREW_IDS[Math.floor(Math.random() * CREW_IDS.length)];
+        return `${CREW[id].name}: “${lineFor(id, moodOf(crewState, id))}”`;
+      })(),
       coins: calm ? [] : Array.from({ length: 6 }, () => ({
         dx: (Math.random() - 0.5) * 160,
         rot: (Math.random() - 0.5) * 720,
@@ -36,6 +40,7 @@ export default function CompletionTags({ show, x, y }: CompletionTagsProps) {
     });
     const timer = setTimeout(() => setBurst(null), 1600);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a fala é sorteada só no clique
   }, [show]);
 
   return (

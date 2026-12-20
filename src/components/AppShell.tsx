@@ -9,6 +9,7 @@ import { setOceanCurse } from "@/lib/sound";
 import CurseOverlay from "@/components/CurseOverlay";
 import GoldCoins from "@/components/GoldCoins";
 import type { CurseLevel } from "@/hooks/useVoyage";
+import { CALM, CrewMoodContext, type CrewState } from "@/lib/crewMood";
 
 export const NAV = [
   { to: "/quests", label: "Quests", icon: ListChecks },
@@ -63,7 +64,7 @@ function Controls({ vertical = false }: { vertical?: boolean }) {
 }
 
 /** Moldura das telas logadas: menu lateral no computador, menu inferior no celular. */
-export default function AppShell({ children, curse = 0 }: { children: React.ReactNode; curse?: CurseLevel }) {
+export default function AppShell({ children, curse = 0, crew = CALM }: { children: React.ReactNode; curse?: CurseLevel; crew?: CrewState }) {
   const isActive = useActive();
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export default function AppShell({ children, curse = 0 }: { children: React.Reac
   }, [curse]);
 
   return (
+    <CrewMoodContext.Provider value={crew}>
     <div className="min-h-screen bg-background text-foreground">
       <GoldCoins />
       <CurseOverlay level={curse} />
@@ -102,7 +104,7 @@ export default function AppShell({ children, curse = 0 }: { children: React.Reac
         <Controls />
       </header>
 
-      <main className="relative z-10 px-4 pb-28 pt-5 md:ml-60 md:px-10 md:pb-12 md:pt-10">
+      <main className="relative z-10 overflow-x-clip px-4 pb-28 pt-5 md:ml-60 md:px-10 md:pb-12 md:pt-10">
         <div className="mx-auto max-w-5xl">{children}</div>
       </main>
 
@@ -124,5 +126,6 @@ export default function AppShell({ children, curse = 0 }: { children: React.Reac
         })}
       </nav>
     </div>
+    </CrewMoodContext.Provider>
   );
 }

@@ -4,6 +4,7 @@ import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BonesX, Tentacle } from "@/components/CurseMarks";
 import CrewPortrait from "@/components/CrewPortrait";
+import GrinningSkeletons from "@/components/GrinningSkeletons";
 import { CREW, crewFor } from "@/data/crew";
 import { CURSE_NAMES, type useVoyage } from "@/hooks/useVoyage";
 
@@ -39,7 +40,8 @@ export default function TaskCalendarTab({ allTasks, voyage }: Props) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <section className="rounded-2xl border border-border bg-card p-3 sm:p-5">
+      <section className="relative rounded-2xl border border-border bg-card p-3 sm:p-5">
+        <GrinningSkeletons />
         <div className="mb-4 flex items-center justify-between gap-2">
           <button type="button" aria-label="Mês anterior" onClick={() => setMonth((m) => startOfMonth(addDays(m, -1)))} className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-accent">
             <ChevronLeft className="h-5 w-5" aria-hidden />
@@ -93,10 +95,16 @@ export default function TaskCalendarTab({ allTasks, voyage }: Props) {
                 })}
                 {first >= 0 && (
                   <div
-                    className="tentacle-row pointer-events-none absolute top-1/2 z-[2] h-10 -translate-y-1/2 sm:h-14"
-                    style={{ left: `calc(${(first / 7) * 100}% - 6px)`, width: `calc(${((last - first + 1) / 7) * 100}% + 12px)` }}
+                    className="tentacle-row pointer-events-none absolute z-[2] h-[135%]"
+                    style={{
+                      // centralizado sem transform: a animação de balanço usa o transform
+                      top: "-17.5%",
+                      // encosta na borda do card quando a sequência começa na segunda ou termina no domingo
+                      left: first === 0 ? "-22px" : `calc(${(first / 7) * 100}% - 8px)`,
+                      right: last === 6 ? "-22px" : `calc(${((6 - last) / 7) * 100}% - 8px)`,
+                    }}
                   >
-                    <Tentacle className="h-full w-full" thick={22} amp={10} waves={2.6} />
+                    <Tentacle className="h-full w-full" length={(last - first + 1) * 100 + 40} thick={78} amp={13} waves={(last - first + 1) * 0.2 + 0.35} tip={14} />
                     <span className="sr-only">Dias tomados pelo mar: uma semana ou mais sem concluir nada.</span>
                   </div>
                 )}
@@ -107,7 +115,7 @@ export default function TaskCalendarTab({ allTasks, voyage }: Props) {
 
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-2"><BonesX size={22} /> Dia abaixo de 100%</span>
-          <span className="flex items-center gap-2"><Tentacle className="h-5 w-12" thick={20} amp={8} waves={1.6} length={160} /> 7 dias seguidos sem concluir nada</span>
+          <span className="flex items-center gap-2"><Tentacle className="h-6 w-14" thick={26} amp={6} waves={1.2} length={150} decor={false} /> 7 dias seguidos sem concluir nada</span>
         </div>
       </section>
 

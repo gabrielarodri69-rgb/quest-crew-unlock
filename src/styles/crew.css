@@ -55,3 +55,20 @@
 .crew.week .throw{animation:throw 1.8s ease-out infinite}
 .crew.week .beam{animation:beam 4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.crew svg *{animation:none!important}.crew.week .slash,.crew.week .slash2{opacity:.35}}
+
+/* Humores do mar: feel-calm, feel-angry, feel-worried, feel-ghost */
+.crew.feel-worried>svg{filter:saturate(.7) brightness(.88);animation:fret 2.6s ease-in-out infinite}
+.feel-omen{position:absolute;inset:auto 0 0 0;height:45%;pointer-events:none;background:linear-gradient(to top,rgba(4,2,10,.9),transparent);animation:omen 4s ease-in-out infinite}
+.feel-sweat{position:absolute;top:22%;right:18%;width:13%;pointer-events:none;animation:sweat 2.4s ease-in infinite}
+.crew.feel-angry>svg{filter:sepia(.35) saturate(1.7) hue-rotate(-18deg) contrast(1.05);animation:fume 3.2s ease-in-out infinite}
+.feel-vein{position:absolute;top:12%;right:14%;width:22%;pointer-events:none;animation:vein 1.2s ease-in-out infinite}
+.crew.feel-ghost>svg{filter:grayscale(1) sepia(.5) hue-rotate(125deg) saturate(1.7) brightness(1.15);opacity:.7;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);animation:haunt 4.5s ease-in-out infinite}
+.feel-haunt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(143,240,230,.28),transparent 65%);animation:glow 3s ease-in-out infinite}
+@keyframes fret{0%,100%{transform:translate(0,0)}20%{transform:translate(-.6px,.3px)}40%{transform:translate(.6px,-.3px)}60%{transform:translate(-.4px,-.2px)}80%{transform:translate(.4px,.3px)}}
+@keyframes omen{50%{opacity:.55;transform:translateY(8%)}}
+@keyframes sweat{0%{opacity:0;transform:translateY(-20%)}20%{opacity:1}100%{opacity:0;transform:translateY(160%)}}
+@keyframes fume{0%,82%,100%{transform:none}86%{transform:translateX(-2px) rotate(-1deg)}90%{transform:translateX(2px) rotate(1deg)}94%{transform:translateX(-1px)}}
+@keyframes vein{50%{transform:scale(1.25)}}
+@keyframes haunt{50%{transform:translateY(-4%)}}
+@keyframes glow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.crew>svg,.feel-omen,.feel-sweat,.feel-vein,.feel-haunt{animation:none!important}}

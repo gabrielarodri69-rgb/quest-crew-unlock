@@ -30,7 +30,7 @@ export default function YearMap({ months, cursedMonths }: { months: MonthStat[];
               <p className="text-sm font-extrabold uppercase text-muted-foreground">{name}</p>
               <p className="font-display text-2xl" style={{ color: COLORS[m.level] }}>{m.success === null ? "—" : `${m.success}%`}</p>
               <p className="text-xs text-muted-foreground">{m.elapsed ? CURSE_NAMES[m.level] : "Sem registro"}</p>
-              {m.level >= 2 && <Tentacle className="pointer-events-none absolute -right-3 bottom-1 h-6 w-20 opacity-90" thick={20} amp={8} waves={1.4} length={200} />}
+              {m.level >= 2 && <Tentacle className="pointer-events-none absolute -right-3 bottom-1 h-6 w-20 opacity-90" thick={24} amp={8} waves={1.4} length={200} decor={false} />}
               {m.level === 3 && <Skull className="absolute right-2 top-2 h-4 w-4 text-[#ff6b6b]" aria-label="Maldição" />}
             </li>
           );

@@ -191,3 +191,29 @@
   .curse-fog, .curse-sway, .curse-sway-r, .curse-eyes, .tentacle-row { animation: none; }
   .curse-eyes { opacity: 1; }
 }
+
+/* Tentáculo molhado: algas balançando e gotas escorrendo */
+.tentacle { filter: drop-shadow(0 3px 3px rgba(0,0,0,.85)) drop-shadow(0 0 8px rgba(90,40,120,.45)); overflow: visible; }
+.tentacle .algae { transform-box: fill-box; transform-origin: top center; animation: algae 3.6s ease-in-out infinite; }
+.tentacle .drip { animation: drip 3.2s ease-in infinite; }
+@keyframes algae { 50% { transform: rotate(9deg); } }
+@keyframes drip { 0%, 60% { transform: scaleY(1); opacity: 1; } 85% { transform: scaleY(1.6); opacity: .9; } 100% { transform: scaleY(1); opacity: 1; } }
+
+/* Esqueletos rindo em volta dos cards na Maldição */
+.skel-peek { animation: skel-peek 3s ease-in-out infinite; }
+.skel-peek-side { animation: skel-side 3.6s ease-in-out infinite; }
+.skel .skel-jaw { animation: skel-laugh .32s ease-in-out infinite alternate; }
+.skel .skel-eye { animation: skel-eye 2s ease-in-out infinite; }
+@keyframes skel-peek { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
+@keyframes skel-side { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(6deg) translateY(-2px); } }
+@keyframes skel-laugh { to { transform: translateY(2.6px); } }
+@keyframes skel-eye { 50% { opacity: .4; } }
+
+/* Baús de almas */
+.chest-wisp { animation: wisp 2.8s ease-in-out infinite; }
+.chest-lock { animation: skel-eye 2.2s ease-in-out infinite; }
+@keyframes wisp { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tentacle .algae, .tentacle .drip, .skel-peek, .skel-peek-side, .skel .skel-jaw, .skel .skel-eye, .chest-wisp, .chest-lock { animation: none; }
+}
