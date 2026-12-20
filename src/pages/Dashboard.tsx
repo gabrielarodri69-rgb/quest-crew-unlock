@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { Anchor, Plus, LogOut, Trophy, ChevronLeft, ChevronRight, Loader2, Edit3, Check, X, Bell } from "lucide-react";
@@ -255,12 +256,14 @@ export default function Dashboard() {
     if (!profile) return;
     setGeneratingTasks(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-tasks", {
-        body: { objectives: profile.objectives, fullName: profile.full_name },
-      });
-      if (error) throw error;
+      const { data, error } = await supabase.functions.invoke("generate-tasks");
+      if (error) {
+        // A mensagem em português vem no corpo da resposta da função
+        const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+        throw new Error(body?.error || "Não foi possível gerar as tarefas agora.");
+      }
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user || !data?.tasks?.length) throw new Error("No tasks generated");
+      if (!user || !data?.tasks?.length) throw new Error("A IA não devolveu tarefas. Tente de novo.");
       const todayDate = new Date();
       const tasksToInsert = data.tasks.map((t: any) => {
         const date = new Date(todayDate);
