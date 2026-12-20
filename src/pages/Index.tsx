@@ -1,162 +1,213 @@
-import { useRef, useEffect, useState } from "react";
-import { quests } from "@/data/quests";
-import { useQuestProgress } from "@/hooks/useQuestProgress";
-import { useCustomQuests } from "@/hooks/useCustomQuests";
-import QuestCard from "@/components/QuestCard";
-import CustomQuestCard from "@/components/CustomQuestCard";
-import CrewGallery from "@/components/CrewGallery";
-import ProgressBar from "@/components/ProgressBar";
-import ParticleEffects, { useParticleEmitter } from "@/components/ParticleEffects";
-import OceanBackground from "@/components/OceanBackground";
-import AudioControl from "@/components/AudioControl";
-import AddQuestDialog from "@/components/AddQuestDialog";
-import CompletionCloud from "@/components/CompletionCloud";
-import { Anchor } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Anchor, Check, Loader2, Plus, Trash2, X } from "lucide-react";
+import { useQuests, type UserQuest } from "@/hooks/useQuests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
+import { CREW, lineFor } from "@/data/crew";
+import { useCrewMood } from "@/lib/crewMood";
+import GrinningSkeletons from "@/components/GrinningSkeletons";
+import SoulChests from "@/components/SoulChests";
+import CrewPortrait from "@/components/CrewPortrait";
+import AppShell from "@/components/AppShell";
+import CompletionTags from "@/components/CompletionTags";
+import { useVoyage } from "@/hooks/useVoyage";
+
+const BG = "#0b0f17";
+const CARD = "#171e2b";
+const LINE = "#2a3344";
+const MUTED = "#a7afbd";
+const GOLD = "#ecc95a";
+
+function QuestRow({ quest, onToggle, onDelete, flip }: { quest: UserQuest; onToggle: (e: React.MouseEvent) => void; onDelete?: () => void; flip?: boolean }) {
+  const member = quest.crew ? CREW[quest.crew] : null;
+  const feel = useCrewMood(quest.crew);
+  const say = member && quest.crew ? lineFor(quest.crew, feel) : "";
+  const color = member?.color ?? quest.color ?? GOLD;
+  return (
+    <li
+      className="relative flex items-center gap-3 rounded-2xl p-3 transition-colors"
+      style={{ background: quest.done ? "#141b27" : CARD }}
+    >
+      <GrinningSkeletons small flip={flip} />
+      {quest.crew ? (
+        <div className="shrink-0 overflow-hidden rounded-full border-2" style={{ borderColor: color }}>
+          <CrewPortrait id={quest.crew} mood={quest.done ? "done" : "idle"} size={56} />
+        </div>
+      ) : (
+        <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: color, background: "#101622" }}>
+          <Anchor className="h-6 w-6" style={{ color }} aria-hidden />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-extrabold uppercase" style={{ color }}>
+          {[quest.time, member?.name ?? "Sua quest"].filter(Boolean).join(" · ")}
+        </p>
+        <p className={`text-[17px] font-bold leading-tight ${quest.done ? "line-through opacity-80" : ""}`}>{quest.title}</p>
+        <p className={`text-sm leading-snug ${member && (quest.done || feel !== "calm") ? "italic" : ""}`} style={{ color: MUTED }}>
+          {member && (quest.done || feel !== "calm") ? `“${say}”` : member ? `${member.name}, ${member.role.toLowerCase()}` : quest.description || "Criada por você"}
+        </p>
+      </div>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Excluir ${quest.title}`}
+          className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-white/5"
+        >
+          <Trash2 className="h-4 w-4 text-red-300" aria-hidden />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={`Concluir ${quest.title}`}
+        aria-pressed={quest.done}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 transition-colors"
+        style={{ borderColor: color, background: quest.done ? color : "transparent" }}
+      >
+        {quest.done && <Check className="h-6 w-6" strokeWidth={3.4} style={{ color: BG }} aria-hidden />}
+      </button>
+    </li>
+  );
+}
 
 export default function Index() {
-  const { completed, toggleQuest } = useQuestProgress();
-  const { customQuests, completedCustom, addQuest, removeQuest, toggleCustom } =
-    useCustomQuests();
-  const { particles, emitSplash, emitBubbles } = useParticleEmitter();
+  const navigate = useNavigate();
+  const { quests, loading, userId, addQuest, removeQuest, toggleQuest } = useQuests();
   const { playComplete, playUncheck, playVictory } = useSoundEffects();
-
-  const allQuestsDone = quests.every((q) => completed.has(q.id));
-  const allCustomDone =
-    customQuests.length === 0 || customQuests.every((q) => completedCustom.has(q.id));
-  const allDone = allQuestsDone && allCustomDone;
-
-  const prevAllDone = useRef(false);
-  const [showCloud, setShowCloud] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [tag, setTag] = useState({ show: false, x: 0, y: 0 });
+  const voyage = useVoyage();
 
   useEffect(() => {
-    if (allDone && !prevAllDone.current) {
-      emitBubbles();
-      playVictory();
-      setShowCloud(true);
-    }
+    if (!loading && !userId) navigate("/register");
+  }, [loading, userId, navigate]);
+
+  const crewQuests = quests.filter((q) => q.isDefault);
+  const ownQuests = quests.filter((q) => !q.isDefault);
+  const doneCount = quests.filter((q) => q.done).length;
+  const allDone = quests.length > 0 && doneCount === quests.length;
+
+  // Som de vitória só quando a pessoa termina agora, não ao abrir a página já completa
+  const prevAllDone = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (loading) return;
+    if (allDone && prevAllDone.current === false) playVictory();
     prevAllDone.current = allDone;
-  }, [allDone, emitBubbles]);
+  }, [allDone, loading, playVictory]);
 
-  const handleToggle = (questId: string, e: React.MouseEvent) => {
-    const wasCompleted = completed.has(questId);
-    toggleQuest(questId);
-    if (!wasCompleted) {
-      emitSplash(e.clientX, e.clientY);
+  const handleToggle = (q: UserQuest, e: React.MouseEvent) => {
+    if (q.done) playUncheck();
+    else {
       playComplete();
-    } else {
-      playUncheck();
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      setTag({ show: false, x: 0, y: 0 });
+      setTimeout(() => setTag({ show: true, x: r.left + r.width / 2, y: r.top }), 10);
+    }
+    Promise.resolve(toggleQuest(q.id)).then(() => voyage.refresh());
+  };
+
+  const submitNew = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    if (await addQuest(newTitle)) {
+      setNewTitle("");
+      setAdding(false);
     }
   };
 
-  const handleCustomToggle = (questId: string, e: React.MouseEvent) => {
-    const wasCompleted = completedCustom.has(questId);
-    toggleCustom(questId);
-    if (!wasCompleted) {
-      emitSplash(e.clientX, e.clientY);
-      playComplete();
-    } else {
-      playUncheck();
-    }
-  };
+  if (loading || !userId) {
+    return (
+      <div className="flex min-h-screen items-center justify-center" style={{ background: BG }}>
+        <Loader2 className="h-8 w-8 animate-spin" style={{ color: GOLD }} aria-label="Carregando" />
+      </div>
+    );
+  }
+
+  const today = format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR });
 
   return (
-    <div className="min-h-screen relative">
-      <OceanBackground />
-      <ParticleEffects particles={particles} />
-      <AudioControl />
-      <AddQuestDialog onAdd={addQuest} />
-      <CompletionCloud visible={showCloud} onClose={() => setShowCloud(false)} />
+    <AppShell curse={voyage.level} crew={voyage.crew}>
+      <CompletionTags show={tag.show} x={tag.x} y={tag.y} />
+      <div>
+        <header className="flex items-center gap-3 pb-2">
+          <div>
+            <p className="text-sm font-extrabold uppercase" style={{ color: "#8b93a3" }}>{today}</p>
+            <h1 className="text-4xl leading-none tracking-wide" style={{ fontFamily: "'Pirata One', serif" }}>Quests de hoje</h1>
+          </div>
+        </header>
 
-      {/* Header */}
-      <header className="sticky top-0 z-10 border-b border-border bg-card/70 backdrop-blur-md">
-        <div className="mx-auto max-w-2xl px-4 py-4 md:py-5">
-          <motion.div
-            className="flex items-center gap-3 mb-4"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <Anchor className="h-6 w-6 text-primary" />
-            <h1 className="font-display text-2xl md:text-3xl tracking-wider text-foreground">
-              Grand Line Daily Quest
-            </h1>
-          </motion.div>
-          <ProgressBar
-            completed={completed}
-            customTotal={customQuests.length}
-            customDone={customQuests.filter((q) => completedCustom.has(q.id)).length}
-          />
-        </div>
-      </header>
+        <SoulChests />
 
-      {/* Crew Gallery */}
-      <section className="relative z-[1] mx-auto max-w-2xl px-4 pt-6">
-        <CrewGallery completed={completed} />
-      </section>
+        <section className="relative mt-3 rounded-[18px] border p-4" style={{ background: CARD, borderColor: LINE }} aria-live="polite">
+          <GrinningSkeletons />
+          <div className="flex items-baseline justify-between">
+            <p className="font-extrabold">{allDone ? "O mar foi lembrado do seu lugar." : "Rota do dia"}</p>
+            <p className="font-extrabold" style={{ color: GOLD }}>{doneCount} de {quests.length}</p>
+          </div>
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full" style={{ background: LINE }}>
+            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${quests.length ? (doneCount / quests.length) * 100 : 0}%`, background: GOLD }} />
+          </div>
+          <p className="mt-3 italic" style={{ color: MUTED }}>
+            {allDone ? "Toda a tripulação cumpriu. Até amanhã, capitã." : "Eles não navegam por diversão. Cada quest cumprida é uma onda a menos."}
+          </p>
+        </section>
 
-      {/* All Done Banner */}
-      <AnimatePresence>
         {allDone && (
-          <motion.div
-            className="relative z-[1] mx-auto max-w-2xl px-4 pt-6"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: "spring", damping: 12 }}
-          >
-            <div className="rounded-xl border-2 border-crew-usopp bg-card/80 backdrop-blur-sm p-4 text-center">
-              <p className="font-display text-2xl tracking-wide text-foreground">
-                🎉 Quest Completa! Usopp celebra! 🎉
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Task Feed */}
-      <main className="relative z-[1] mx-auto max-w-2xl px-4 py-6 space-y-3 pb-20">
-        {quests.map((quest, i) => (
-          <motion.div
-            key={quest.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.06, duration: 0.4 }}
-          >
-            <QuestCard
-              quest={quest}
-              isCompleted={completed.has(quest.id)}
-              onToggle={(e) => handleToggle(quest.id, e)}
-            />
-          </motion.div>
-        ))}
-
-        {/* Custom Quests */}
-        {customQuests.length > 0 && (
-          <div className="pt-3 border-t border-border/40">
-            <p className="font-display text-sm tracking-wide text-muted-foreground mb-3">
-              ⚔️ Missões Personalizadas
-            </p>
-            {customQuests.map((quest, i) => (
-              <motion.div
-                key={quest.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="mb-3"
-              >
-                <CustomQuestCard
-                  quest={quest}
-                  isCompleted={completedCustom.has(quest.id)}
-                  onToggle={(e) => handleCustomToggle(quest.id, e)}
-                  onDelete={() => removeQuest(quest.id)}
-                />
-              </motion.div>
-            ))}
+          <div className="mt-4 flex justify-center">
+            <CrewPortrait id="san" mood="week" crop="bust" size={260} className="overflow-hidden rounded-3xl" label="San comemora o dia completo" />
           </div>
         )}
-      </main>
-    </div>
+
+        <div className="flex items-baseline justify-between pb-3 pt-8">
+          <h2 className="text-[19px] font-extrabold">Tripulação de serviço</h2>
+        </div>
+        <ul className="grid gap-2 md:grid-cols-2">
+          {crewQuests.map((q) => (
+            <QuestRow key={q.id} quest={q} flip={crewQuests.indexOf(q) % 2 === 1} onToggle={(e) => handleToggle(q, e)} />
+          ))}
+        </ul>
+
+        <div className="flex items-center justify-between pb-3 pt-8">
+          <h2 className="text-[19px] font-extrabold">Suas quests</h2>
+          {!adding && (
+            <button type="button" onClick={() => setAdding(true)} className="flex h-11 items-center gap-1 rounded-xl px-4 font-extrabold" style={{ background: GOLD, color: BG }}>
+              <Plus className="h-4 w-4" aria-hidden /> Nova
+            </button>
+          )}
+        </div>
+        {adding && (
+          <form onSubmit={submitNew} className="mb-2 flex gap-2 rounded-2xl p-3" style={{ background: CARD }}>
+            <label htmlFor="nova-quest" className="sr-only">Nome da quest</label>
+            <input
+              id="nova-quest"
+              autoFocus
+              maxLength={120}
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Ex.: Ler 10 páginas"
+              className="h-11 min-w-0 flex-1 rounded-xl border bg-transparent px-3 outline-none focus:border-[#ecc95a]"
+              style={{ borderColor: LINE }}
+            />
+            <button type="submit" disabled={!newTitle.trim()} className="h-11 rounded-xl px-4 font-extrabold disabled:opacity-40" style={{ background: GOLD, color: BG }}>Salvar</button>
+            <button type="button" onClick={() => setAdding(false)} aria-label="Cancelar" className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: "#101622" }}>
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </form>
+        )}
+        {ownQuests.length > 0 ? (
+          <ul className="grid gap-2 md:grid-cols-2">
+            {ownQuests.map((q) => (
+              <QuestRow key={q.id} quest={q} onToggle={(e) => handleToggle(q, e)} onDelete={() => removeQuest(q.id)} />
+            ))}
+          </ul>
+        ) : (
+          !adding && <p style={{ color: MUTED }}>Nenhuma ainda. Crie uma para levar a tripulação junto.</p>
+        )}
+      </div>
+    </AppShell>
   );
 }

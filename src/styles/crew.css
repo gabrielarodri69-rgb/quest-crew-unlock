@@ -1,0 +1,74 @@
+/* Animações da tripulação. Classes no contêiner: .crew + .done (sorriso) + .week (comemoração da semana) */
+@keyframes sway{50%{transform:rotate(3.5deg)}}
+@keyframes feather{50%{transform:rotate(7deg)}}
+@keyframes swing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes hair{50%{transform:skewX(1.4deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes gaze{0%,55%,100%{transform:translateX(0)}62%,74%{transform:translateX(-5px)}80%,92%{transform:translateX(4px)}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@keyframes drift{50%{transform:translateX(26px)}}
+@keyframes sea{50%{transform:translate(-22px,6px)}}
+@keyframes flame{50%{transform:scaleY(.86)}}
+@keyframes twinkle{50%{transform:scale(.45)}}
+@keyframes bird{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-7deg)}90%{transform:rotate(6deg)}}
+@keyframes fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-34px) rotate(-8deg)}}
+@keyframes nod{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes flash{0%,8%,16%,100%{opacity:0}4%,12%,24%{opacity:1}}
+@keyframes slash{0%,100%{opacity:0;transform:scale(.2)}12%{opacity:1;transform:scale(1)}34%{opacity:0;transform:scale(1.08)}}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-300px)}}
+@keyframes draw{from{stroke-dashoffset:420}to{stroke-dashoffset:0}}
+@keyframes bloom{0%{opacity:0;transform:scale(0) rotate(-60deg)}45%,80%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ring{0%{opacity:0;transform:scale(.5)}35%{opacity:.9}100%{opacity:0;transform:scale(1.25)}}
+@keyframes spark{0%{opacity:1;transform:scale(0)}70%,100%{opacity:0;transform:scale(1.2)}}
+@keyframes fall{0%{opacity:0;transform:translateY(-150px) rotate(-12deg)}25%{opacity:1}100%{opacity:0;transform:translateY(240px) rotate(16deg)}}
+@keyframes throw{0%{opacity:0;transform:scale(.2) rotate(-70deg)}45%,75%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.4)}}
+@keyframes beam{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(18deg)}}
+@keyframes ember{50%{opacity:.55}}
+.crew .sway{animation:sway 4.6s ease-in-out infinite}
+.crew .feather{animation:feather 3.8s ease-in-out infinite}
+.crew .swing{animation:swing 3.4s ease-in-out infinite}
+.crew .hair{animation:hair 5.5s ease-in-out infinite}
+.crew .blink{animation:blink 5.2s infinite}
+.crew .gaze{animation:gaze 8s ease-in-out infinite}
+.crew .pulse{animation:pulse 6s ease-in-out infinite}
+.crew .drift{animation:drift 16s ease-in-out infinite}
+.crew .sea{animation:sea 8s ease-in-out infinite}
+.crew .flame{animation:flame 1s ease-in-out infinite}
+.crew .twinkle{animation:twinkle 3s ease-in-out infinite}
+.crew .pstar{animation:twinkle 2.2s ease-in-out infinite}
+.crew .bird{animation:bird 4s ease-in-out infinite}
+.crew .ember{animation:ember 2s ease-in-out infinite}
+.crew .m1,.crew .fx{opacity:0}
+.crew.done .m1,.crew.week .fx{opacity:1}
+.crew.done .m0{opacity:0}
+.crew.week .big{animation:nod .9s ease-in-out infinite}
+.crew.week .bird{animation:fly 1.1s ease-in-out infinite}
+.crew.week .flash{animation:flash 1.5s infinite}
+.crew.week .slash{animation:slash 1.7s ease-out infinite}
+.crew.week .slash2{animation:slash 1.7s ease-out -1.4s infinite}
+.crew.week .rise{animation:rise 2.6s linear infinite}
+.crew.week .draw path{stroke-dasharray:420;animation:draw 2.4s ease-out infinite}
+.crew.week .bloom{animation:bloom 3s ease-in-out infinite}
+.crew.week .ring{animation:ring 1.8s ease-out infinite}
+.crew.week .spark{animation:spark .9s ease-out infinite}
+.crew.week .fall{animation:fall 2.8s linear infinite}
+.crew.week .throw{animation:throw 1.8s ease-out infinite}
+.crew.week .beam{animation:beam 4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.crew svg *{animation:none!important}.crew.week .slash,.crew.week .slash2{opacity:.35}}
+
+/* Humores do mar: feel-calm, feel-angry, feel-worried, feel-ghost */
+.crew.feel-worried>svg{filter:saturate(.7) brightness(.88);animation:fret 2.6s ease-in-out infinite}
+.feel-omen{position:absolute;inset:auto 0 0 0;height:45%;pointer-events:none;background:linear-gradient(to top,rgba(4,2,10,.9),transparent);animation:omen 4s ease-in-out infinite}
+.feel-sweat{position:absolute;top:22%;right:18%;width:13%;pointer-events:none;animation:sweat 2.4s ease-in infinite}
+.crew.feel-angry>svg{filter:sepia(.35) saturate(1.7) hue-rotate(-18deg) contrast(1.05);animation:fume 3.2s ease-in-out infinite}
+.feel-vein{position:absolute;top:12%;right:14%;width:22%;pointer-events:none;animation:vein 1.2s ease-in-out infinite}
+.crew.feel-ghost>svg{filter:grayscale(1) sepia(.5) hue-rotate(125deg) saturate(1.7) brightness(1.15);opacity:.7;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);animation:haunt 4.5s ease-in-out infinite}
+.feel-haunt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(143,240,230,.28),transparent 65%);animation:glow 3s ease-in-out infinite}
+@keyframes fret{0%,100%{transform:translate(0,0)}20%{transform:translate(-.6px,.3px)}40%{transform:translate(.6px,-.3px)}60%{transform:translate(-.4px,-.2px)}80%{transform:translate(.4px,.3px)}}
+@keyframes omen{50%{opacity:.55;transform:translateY(8%)}}
+@keyframes sweat{0%{opacity:0;transform:translateY(-20%)}20%{opacity:1}100%{opacity:0;transform:translateY(160%)}}
+@keyframes fume{0%,82%,100%{transform:none}86%{transform:translateX(-2px) rotate(-1deg)}90%{transform:translateX(2px) rotate(1deg)}94%{transform:translateX(-1px)}}
+@keyframes vein{50%{transform:scale(1.25)}}
+@keyframes haunt{50%{transform:translateY(-4%)}}
+@keyframes glow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.crew>svg,.feel-omen,.feel-sweat,.feel-vein,.feel-haunt{animation:none!important}}

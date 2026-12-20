@@ -1,60 +1,40 @@
-import { motion } from "framer-motion";
-import { Download, Crown } from "lucide-react";
+import { useRef } from "react";
+import { Download, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import wallpaperImg from "@/assets/wanted-poster-luffy.jpg";
+import CrewPortrait from "@/components/CrewPortrait";
 
-interface PremiumWallpaperProps {
-  unlocked: boolean;
-}
+/** Retrato lendário da capitã: liberado ao fechar todas as tarefas do mês. */
+export default function PremiumWallpaper({ unlocked }: { unlocked: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
 
-export default function PremiumWallpaper({ unlocked }: PremiumWallpaperProps) {
-  const handleDownload = () => {
-    const link = document.createElement("a");
-    link.href = wallpaperImg;
-    link.download = "wallpaper-premium-one-piece.jpg";
-    link.click();
+  const download = async () => {
+    if (!ref.current) return;
+    const { default: html2canvas } = await import("html2canvas");
+    const canvas = await html2canvas(ref.current, { backgroundColor: "#0b0f17", scale: 3 });
+    const a = document.createElement("a");
+    a.download = "san-lendaria-manual-de-bordo.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
   };
 
   return (
-    <motion.div
-      className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 overflow-hidden"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      style={unlocked ? { borderColor: "rgba(255,215,0,0.4)", boxShadow: "0 0 20px rgba(255,215,0,0.1)" } : {}}
-    >
-      <div className="flex items-center gap-2 mb-3">
-        <Crown className="h-4 w-4" style={{ color: unlocked ? "#FFD700" : undefined }} />
-        <p className="font-display text-sm tracking-wide" style={{ color: unlocked ? "#FFD700" : undefined }}>
-          🖼️ Papel de Parede Premium
-        </p>
-      </div>
-
-      <div className="relative rounded-xl overflow-hidden">
-        <img
-          src={wallpaperImg}
-          alt="Premium Wallpaper"
-          className={`w-full h-40 object-cover transition-all ${!unlocked ? "grayscale blur-sm" : ""}`}
-        />
+    <section className="rounded-2xl border bg-card p-4" style={{ borderColor: unlocked ? "rgba(236,201,90,.5)" : undefined }}>
+      <h3 className="text-lg font-extrabold">Retrato lendário</h3>
+      <p className="mb-3 text-sm text-muted-foreground">Papel de parede da capitã San, liberado quando todas as tarefas do mês são cumpridas.</p>
+      <div className="relative mx-auto max-w-[260px] overflow-hidden rounded-2xl">
+        <div ref={ref} className={unlocked ? "" : "blur-md grayscale"}>
+          <CrewPortrait id="san" mood={unlocked ? "week" : "idle"} crop="bust" size={260} label="San, versão lendária" />
+        </div>
         {!unlocked && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40">
-            <span className="text-2xl mb-1">🔒</span>
-            <p className="text-xs text-white/80 text-center px-4">
-              Complete todas as tarefas e quests do mês para desbloquear
-            </p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 p-4 text-center">
+            <Lock className="h-7 w-7 text-primary" aria-hidden />
+            <p className="font-bold">Cumpra todas as tarefas do mês para libertar a capitã</p>
           </div>
         )}
       </div>
-
       {unlocked && (
-        <Button
-          onClick={handleDownload}
-          size="sm"
-          className="w-full mt-3"
-          style={{ backgroundColor: "#FFD700", color: "#0a1932" }}
-        >
-          <Download className="h-3 w-3 mr-1" /> Baixar Wallpaper
-        </Button>
+        <Button onClick={download} className="mt-3 h-11 w-full"><Download className="mr-2 h-4 w-4" aria-hidden /> Baixar papel de parede</Button>
       )}
-    </motion.div>
+    </section>
   );
 }
