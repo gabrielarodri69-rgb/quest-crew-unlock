@@ -12,21 +12,10 @@ import ConfettiEffect from "@/components/ConfettiEffect";
 import { useQuests } from "@/hooks/useQuests";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import CompletionTags from "@/components/CompletionTags";
+import CrewPortrait from "@/components/CrewPortrait";
+import { CREW } from "@/data/crew";
 import luffy from "@/assets/luffy.png";
 import zoro from "@/assets/zoro.png";
-
-const CHARACTER_ICONS: Record<string, string> = {
-  Jinbe: "🌊",
-  Robin: "📚",
-  Sanji: "🍳",
-  Nami: "🧭",
-  Luffy: "🥩",
-  Zoro: "⚔️",
-  Chopper: "🍎",
-  Franky: "🔧",
-  Brook: "🎵",
-  Usopp: "🎯",
-};
 
 export default function MissionsDrawer() {
   const { quests: missions, loading, addQuest, editQuest, removeQuest, toggleQuest } = useQuests();
@@ -194,18 +183,17 @@ export default function MissionsDrawer() {
                           }}
                         />
                       </div>
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full flex-shrink-0" style={{ backgroundColor: `${cyan}12` }}>
-                        <img src={m.image} alt={m.character} className="w-6 h-6 rounded-full object-cover" />
+                      <div className="w-9 h-9 rounded-full flex-shrink-0 overflow-hidden" style={{ backgroundColor: `${cyan}12` }}>
+                        {m.crew && <CrewPortrait id={m.crew} mood={m.done ? "done" : "idle"} size={36} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-base">{CHARACTER_ICONS[m.character] || "⚓"}</span>
                           <p className={`text-sm font-semibold transition-all ${m.done ? "line-through opacity-60" : ""}`} style={{ color: m.done ? `${cyan}99` : "white" }}>
                             {m.title}
                           </p>
                         </div>
                         <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.5)" }}>{m.description}</p>
-                        <p className="text-[10px] mt-1 font-display tracking-wide" style={{ color: `${cyan}80` }}>{m.character}</p>
+                        <p className="text-[10px] mt-1 font-display tracking-wide" style={{ color: `${cyan}80` }}>{m.crew ? CREW[m.crew].name : "Sua quest"}</p>
                       </div>
                       <div className="flex flex-col gap-0.5">
                         <button aria-label={`Editar ${m.title}`} onClick={() => startEdit(m)} className="p-1.5 rounded-lg transition-colors hover:bg-white/10">

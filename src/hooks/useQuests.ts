@@ -3,14 +3,15 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { quests as defaultQuests } from "@/data/quests";
-import luffy from "@/assets/luffy.png";
+import type { CrewId } from "@/data/crew";
 
 export interface UserQuest {
   id: string;
   title: string;
   description: string;
-  character: string;
-  image: string;
+  /** Personagem da quest padrão; vazio nas criadas pela pessoa */
+  crew: CrewId | null;
+  time: string | null;
   color: string;
   isDefault: boolean;
   done: boolean;
@@ -91,8 +92,8 @@ export function useQuests() {
         id: q.id,
         title: byKey.get(q.id)?.title ?? q.title,
         description: byKey.get(q.id)?.description ?? q.description,
-        character: q.character,
-        image: q.image,
+        crew: q.crew,
+        time: q.time,
         color: DEFAULT_COLOR,
         isDefault: true,
         done: completed.has(q.id),
@@ -103,8 +104,8 @@ export function useQuests() {
         id: r.quest_key,
         title: r.title,
         description: r.description,
-        character: "Luffy",
-        image: luffy,
+        crew: null,
+        time: null,
         color: r.color ?? DEFAULT_COLOR,
         isDefault: false,
         done: completed.has(r.quest_key),
