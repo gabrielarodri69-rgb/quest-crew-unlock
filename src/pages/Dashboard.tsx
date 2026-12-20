@@ -65,9 +65,9 @@ interface Profile {
 
 const CURSE_TEXT = [
   "Nenhuma dívida com o mar neste mês. Continue assim.",
-  "A névoa chegou. O mar está anotando os dias que você deixou passar.",
-  "Maré negra. Os tentáculos já sobem pelo casco.",
-  "Maldição. O mar cobra cada dia perdido, e a tripulação sente.",
+  "O mar está anotando os dias que você deixou passar.",
+  "Os tentáculos já sobem pelo casco. Ainda dá para virar o mês.",
+  "O mar cobra cada dia perdido, e a tripulação sente.",
 ];
 
 function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -463,13 +463,13 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {weekDays.map((day) => {
                   const dayTasks = tasks.filter((t) => isSameDay(new Date(t.scheduled_date + "T00:00:00"), day));
                   const isToday = isSameDay(day, new Date());
                   const stat = voyage.day(day);
                   return (
-                    <section key={day.toISOString()} className={`rounded-2xl border bg-card p-3 sm:p-4 ${isToday ? "border-primary" : "border-border"}`}>
+                    <section key={day.toISOString()} className={`min-w-0 rounded-2xl border bg-card p-3 sm:p-4 ${isToday ? "border-primary" : "border-border"}`}>
                       <div className="mb-2 flex items-center justify-between gap-2 px-1">
                         <h3 className={`font-extrabold capitalize ${isToday ? "text-primary" : ""}`}>
                           {format(day, "EEEE, d", { locale: ptBR })}{isToday && " · hoje"}

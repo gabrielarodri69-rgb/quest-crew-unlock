@@ -58,7 +58,9 @@ export default function TaskCalendarTab({ allTasks, voyage }: Props) {
 
         <div className="flex flex-col gap-1">
           {weeks.map((monday) => {
-            const cursed = voyage.weekCursed(monday);
+            const dead = Array.from({ length: 7 }, (_, i) => voyage.isDead(addDays(monday, i)));
+            const first = dead.indexOf(true);
+            const last = dead.lastIndexOf(true);
             return (
               <div key={monday.toISOString()} className="relative grid grid-cols-7 gap-1">
                 {Array.from({ length: 7 }, (_, i) => {
@@ -79,20 +81,23 @@ export default function TaskCalendarTab({ allTasks, voyage }: Props) {
                         ${isSel ? "bg-primary text-primary-foreground" : stat.failed ? "bg-[#1a1220] hover:bg-[#241a2c]" : "bg-background/60 hover:bg-accent"}
                         ${isToday && !isSel ? "ring-2 ring-primary" : ""}`}
                     >
-                      <span className="relative z-[1]">{format(day, "d")}</span>
+                      <span className="relative z-[1] [text-shadow:0_0_3px_#0b0f17,0_0_6px_#0b0f17]">{format(day, "d")}</span>
                       {stat.success !== null && (
-                        <span className={`relative z-[1] text-[10px] font-extrabold sm:text-xs ${isSel ? "" : stat.failed ? "text-[#e9dfc6]" : "text-primary"}`}>{stat.success}%</span>
+                        <span className={`relative z-[1] text-[10px] font-extrabold [text-shadow:0_0_3px_#0b0f17,0_0_6px_#0b0f17] sm:text-xs ${isSel ? "" : stat.failed ? "text-[#e9dfc6]" : "text-primary"}`}>{stat.success}%</span>
                       )}
                       {stat.failed && (
-                        <BonesX className="pointer-events-none absolute inset-0 m-auto h-[78%] w-[78%] opacity-80" />
+                        <BonesX className="pointer-events-none absolute inset-0 m-auto h-[82%] w-[82%] opacity-45" />
                       )}
                     </button>
                   );
                 })}
-                {cursed && (
-                  <div className="tentacle-row pointer-events-none absolute inset-x-[-6px] top-1/2 z-[2] h-10 -translate-y-1/2 sm:h-14">
+                {first >= 0 && (
+                  <div
+                    className="tentacle-row pointer-events-none absolute top-1/2 z-[2] h-10 -translate-y-1/2 sm:h-14"
+                    style={{ left: `calc(${(first / 7) * 100}% - 6px)`, width: `calc(${((last - first + 1) / 7) * 100}% + 12px)` }}
+                  >
                     <Tentacle className="h-full w-full" thick={22} amp={10} waves={2.6} />
-                    <span className="sr-only">Semana perdida: nenhuma tarefa ou quest concluída.</span>
+                    <span className="sr-only">Dias tomados pelo mar: uma semana ou mais sem concluir nada.</span>
                   </div>
                 )}
               </div>
@@ -102,7 +107,7 @@ export default function TaskCalendarTab({ allTasks, voyage }: Props) {
 
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-2"><BonesX size={22} /> Dia abaixo de 100%</span>
-          <span className="flex items-center gap-2"><Tentacle className="h-5 w-12" thick={20} amp={8} waves={1.6} length={160} /> Semana sem nada concluído</span>
+          <span className="flex items-center gap-2"><Tentacle className="h-5 w-12" thick={20} amp={8} waves={1.6} length={160} /> 7 dias seguidos sem concluir nada</span>
         </div>
       </section>
 

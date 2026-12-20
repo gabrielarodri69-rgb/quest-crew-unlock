@@ -104,23 +104,42 @@ export function useVoyage() {
     return { date: k, ...s, success, failed: success !== null && success < 100 };
   }, [byDay, start, today]);
 
-  /** Semana inteira (seg a dom) já encerrada sem nada concluído */
-  const weekCursed = useCallback((monday: Date) => {
-    const days = Array.from({ length: 7 }, (_, i) => day(addDays(monday, i)));
-    return days.every((d) => d.success !== null) && days.every((d) => d.tasksDone === 0 && d.quests === 0);
-  }, [day]);
+  /**
+   * Trechos de 7 dias ou mais seguidos sem concluir nada (nem tarefa, nem quest).
+   * São esses dias que o tentáculo risca no calendário.
+   */
+  const streaks = useMemo(() => {
+    const out: { from: string; to: string }[] = [];
+    if (!start) return out;
+    let run: string[] = [];
+    const close = () => {
+      if (run.length >= 7) out.push({ from: run[0], to: run[run.length - 1] });
+      run = [];
+    };
+    for (let d = start; d < today; d = addDays(d, 1)) {
+      const k = key(d);
+      const s = byDay.get(k);
+      if (!s || (s.tasksDone === 0 && s.quests === 0)) run.push(k);
+      else close();
+    }
+    close();
+    return out;
+  }, [byDay, start, today]);
+
+  const isDead = useCallback((d: Date) => {
+    const k = key(d);
+    return streaks.some((s) => k >= s.from && k <= s.to);
+  }, [streaks]);
 
   const month = useCallback((year: number, m: number): MonthStat => {
     const first = new Date(year, m - 1, 1);
     const days = eachDayOfInterval({ start: first, end: endOfMonth(first) }).map(day).filter((d) => d.success !== null);
-    let cursedWeeks = 0;
-    for (let d = first; d <= endOfMonth(first); d = addDays(d, 1)) {
-      if (d.getDay() === 1 && weekCursed(d)) cursedWeeks++;
-    }
+    const a = key(first), b = key(endOfMonth(first));
+    const cursedWeeks = streaks.filter((s) => s.to >= a && s.from <= b).length;
     const failed = days.filter((d) => d.failed).length;
     const success = days.length ? Math.round(days.reduce((a, d) => a + (d.success ?? 0), 0) / days.length) : null;
     return { year, month: m, elapsed: days.length, failed, cursedWeeks, success, level: levelFor(days.length, failed, cursedWeeks) };
-  }, [day, weekCursed]);
+  }, [day, streaks]);
 
   const now = new Date();
   const thisMonth = month(now.getFullYear(), now.getMonth() + 1);
@@ -129,5 +148,5 @@ export function useVoyage() {
   // O ano também pesa: três meses perdidos já escurecem o mar de vez
   const level = Math.min(3, Math.max(thisMonth.level, cursedMonths >= 6 ? 3 : cursedMonths >= 3 ? 2 : 0)) as CurseLevel;
 
-  return { loaded, day, weekCursed, month, thisMonth, yearMonths, cursedMonths, level, refresh };
+  return { loaded, day, isDead, month, thisMonth, yearMonths, cursedMonths, level, refresh };
 }

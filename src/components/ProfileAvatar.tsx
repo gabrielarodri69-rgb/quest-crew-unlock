@@ -19,10 +19,10 @@ export function parseAvatar(url?: string | null): { crew: CrewId; legend: boolea
 export default function ProfileAvatar({ url, size = 48, className = "" }: { url?: string | null; size?: number; className?: string }) {
   const a = parseAvatar(url);
   if ("photo" in a) {
-    return <img src={a.photo} alt="" width={size} height={size} className={`rounded-full object-cover ${className}`} style={{ width: size, height: size }} />;
+    return <img src={a.photo} alt="" width={size} height={size} className={`shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />;
   }
   return (
-    <div className={`overflow-hidden rounded-full border-2 ${className}`} style={{ borderColor: CREW[a.crew].color, width: size + 4, height: size + 4 }}>
+    <div className={`shrink-0 overflow-hidden rounded-full border-2 ${className}`} style={{ borderColor: CREW[a.crew].color, width: size + 4, height: size + 4 }}>
       <CrewPortrait id={a.crew} mood={a.legend ? "week" : "idle"} size={size} />
     </div>
   );
