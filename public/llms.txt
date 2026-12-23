@@ -1,12 +1,12 @@
 # Manual de Bordo
 
-> Agenda de acompanhamentos diários temática com inspiração One Piece. Gere tarefas semanais com IA, complete missões diárias e registre conquistas no diário de bordo.
+> Diário de bordo para hábitos, com uma tripulação pirata original e sombria. Gere a rota da semana com IA, cumpra quests diárias e veja o mar cobrar os dias perdidos.
 
-Manual de Bordo ajuda usuários a organizar uma rotina semanal de tarefas e quests diárias, com geração de tarefas via IA personalizada por objetivos, recompensas visuais (troféus de procurado, ícones premium), e histórico persistente de atividades.
+Manual de Bordo ajuda usuários a organizar uma rotina semanal de tarefas e quests diárias, com geração de tarefas via IA personalizada por objetivos, recompensas visuais (selos da tripulação, retratos lendários), e histórico persistente de atividades.
 
 ## Pages
 
 - [Início](/): Página de boas-vindas com chamada para iniciar a aventura.
 - [Login e Cadastro](/register): Entrar na conta ou criar nova conta com objetivos.
 - [Dashboard](/dashboard): Tarefas semanais, calendário, conquistas, diário e perfil.
-- [Quests](/quests): Missões diárias temáticas com tripulação One Piece.
+- [Quests](/quests): Quests diárias, cada uma cobrada por um tripulante original.
