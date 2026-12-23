@@ -1,0 +1,21 @@
+# Roda em todo Pull Request: se o app não compilar, o PR fica com um X vermelho
+# e você sabe antes do merge que algo quebrou.
+name: Verificar PR
+
+on:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Checagem de tipos
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Build
+        run: npm run build

@@ -2,6 +2,28 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DAILY_LIMIT = 3; // gerações por pessoa a cada 24 horas
 
+/**
+ * Qual IA usar. Os dois falam o mesmo "idioma" (formato de chat da OpenAI):
+ * - GEMINI_API_KEY: chave própria do Google AI Studio (usada no Supabase próprio)
+ * - LOVABLE_API_KEY: chave do Lovable (só existe enquanto o app roda no Lovable Cloud)
+ * O modelo do Gemini pode ser trocado pelo segredo GEMINI_MODEL, sem mexer no código.
+ */
+function aiProvider() {
+  const gemini = Deno.env.get("GEMINI_API_KEY");
+  if (gemini) {
+    return {
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      key: gemini,
+      model: Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest",
+    };
+  }
+  const lovable = Deno.env.get("LOVABLE_API_KEY");
+  if (lovable) {
+    return { url: "https://ai.gateway.lovable.dev/v1/chat/completions", key: lovable, model: "google/gemini-3-flash-preview" };
+  }
+  throw new Error("Nenhuma chave de IA configurada (GEMINI_API_KEY ou LOVABLE_API_KEY)");
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -59,25 +81,24 @@ Deno.serve(async (req) => {
     const fullName = profile.full_name.slice(0, 80);
     const objectives = profile.objectives.slice(0, 1000);
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const ai = aiProvider();
 
     // Registra antes de chamar a IA, para cliques repetidos não furarem o limite
     const { error: logError } = await admin.from("ai_usage").insert({ user_id: user.id });
     if (logError) throw logError;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(ai.url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${ai.key}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: ai.model,
         messages: [
           {
             role: "system",
-            content: `Você é um assistente de produtividade chamado "Manual de Bordo" com tema de One Piece. Gere tarefas semanais DIVERSIFICADAS e personalizadas baseadas nos objetivos do usuário. As tarefas devem ser variadas — misture estudo, saúde, trabalho, lazer e hábitos. Nunca repita tarefas genéricas. Responda APENAS com JSON válido, sem markdown.`
+            content: `Você é um assistente de produtividade chamado "Manual de Bordo", com tema de uma tripulação pirata em alto-mar. Gere tarefas semanais DIVERSIFICADAS e personalizadas baseadas nos objetivos do usuário. As tarefas devem ser variadas — misture estudo, saúde, trabalho, lazer e hábitos. Nunca repita tarefas genéricas. Responda APENAS com JSON válido, sem markdown.`
           },
           {
             role: "user",
@@ -130,8 +151,8 @@ Responda com um JSON array puro, sem blocos de código.`
       if (response.status === 429) return json({ error: "A IA está ocupada. Tente de novo em instantes." }, 429);
       if (response.status === 402) return json({ error: "A geração por IA está indisponível no momento." }, 402);
       const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
-      throw new Error("AI gateway error");
+      console.error("Erro da IA:", response.status, t);
+      throw new Error("Erro da IA");
     }
 
     const data = await response.json();
